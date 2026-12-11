@@ -1,3 +1,14 @@
+
+"""
+NODO Argentina - main.py COMPLETO
+FastAPI + Supabase + WhatsApp Cloud + Mercado Pago
+Render Start: gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
+No guarda secretos. Todo por variables de entorno en Render.
+Billetera SOLO de descuentos. NODO no cobra ventas de terceros.
+Solo registra lo que el comercio ya cobro y calcula descuento del dia.
+Planes: Comercio $19900 / Cliente $2700 con 7 dias gratis.
+Pago en partes con 7% recargo, servicio nunca se corta.
+"""
 import os, uuid, hashlib, math
 from datetime import datetime, date, timedelta, timezone
 from typing import Optional, List, Dict, Any
@@ -6,6 +17,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 import httpx
+from pathlib import Path as _P
+from fastapi.responses import FileResponse as _FR
+
 
 # ---------- CONFIG ----------
 SUPABASE_URL = os.getenv("SUPABASE_URL","")
@@ -115,12 +129,12 @@ async def auditoria(accion: str, detalle: str, ref: str = ""):
 # ---------- PUBLIC / HEALTH ----------
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    return """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NODO Argentina</title>
-<style>body{font-family:system-ui;background:#fff;color:#0b2a4a;margin:0;padding:32px}h1{color:#0a6cff}.card{border:1px solid #dbeafe;border-radius:16px;padding:20px;max-width:720px} a{color:#0a6cff}</style></head>
-<body><div class="card"><h1>NODO Argentina</h1><p>Descuentos todos los dias. Publicidad para tu comercio. Gestion simple.</p>
-<p><b>Cliente:</b> $2.700/mes - 7 dias gratis &nbsp;|&nbsp; <b>Comercio:</b> $19.900/mes</p>
-<p>Billetera solo de descuentos. Sin dinero, sin cobros de ventas de terceros.</p>
-<p><a href="/docs">Ver documentacion API</a> &nbsp; <a href="/health">Estado</a></p></div></body></html>"""
+    for cand in ["index_publico.html", "index.html", "public/index.html"]:
+        fp = _P(cand)
+        if fp.exists():
+            return _FR(str(fp))
+    return "<h1>NODO Argentina - Backend LIVE</h1><p>Cliente $2.700/mes - 7 dias gratis | Comercio $19.900/mes</p><p>Billetera solo de descuentos.</p><p><a href=/docs>Docs</a> - <a href=/health>Estado</a></p><p>Falta subir index_publico.html con la app visual.</p>"
+
 @app.get("/health")
 async def health():
     return {"ok": True, "servicio": "NODO-Argentina", "fecha": today_str(), "supabase_configurado": bool(SUPABASE_URL), "whatsapp_configurado": bool(WHATSAPP_TOKEN), "mercadopago_configurado": bool(MP_ACCESS_TOKEN), "planes": {"comercio": PLAN_COMERCIO, "cliente": PLAN_CLIENTE}}
