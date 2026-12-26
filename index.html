@@ -168,11 +168,7 @@ img,video{max-width:100%}
 </section>
 
 <section id="billetera"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Mi billetera de descuentos</h2>
-<div style="background:linear-gradient(135deg,#0b5fa5,#38a3d1);color:#fff;border-radius:20px;padding:22px;margin:12px 0">
-<div style="letter-spacing:1px;font-weight:800;font-size:22px">NODO <span style="font-weight:600;letter-spacing:4px;font-size:14px">ARGENTINA</span></div>
-<p style="margin:14px 0 2px;opacity:.9">Ahorrado este mes</p><div id="bilTotalMes" style="font-size:38px;font-weight:800">$0</div>
-<p style="margin:10px 0 2px;opacity:.9">Ahorrado en total</p><div id="bilTotal" style="font-size:22px;font-weight:700">$0</div>
-<p style="margin:12px 0 0;opacity:.9">Billetera de descuentos. No guarda dinero: guarda tu ahorro.</p></div>
+<p>Acá se guardan los descuentos que vas generando. No es dinero ni sirve para pagar: es tu historial de ahorro.</p>
 <div class="card"><h3>Escanear el QR del comercio</h3>
 <video id="camara" style="display:none;width:100%;border-radius:14px" playsinline></video>
 <button onclick="escanearQR()">Abrir cámara y escanear</button>
@@ -182,17 +178,7 @@ img,video{max-width:100%}
 <label>Descuento % de hoy</label><input id="bilPct" type="number" value="10">
 <button onclick="guardarDescuento()">Guardar mi descuento</button><div id="bilMsg"></div></div>
 <div class="card"><h3>Tu ahorro</h3><div id="bilHistorial"></div></div></section>
-<section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2>
-<p>Desde acá manejás tu cuenta. Elegí qué querés hacer:</p>
-<div class="acciones">
-<button class="accion" onclick="ver('servicios')"><b>Servicios y promos</b><span>Publicá la promo del día y buscá comercios.</span></button>
-<button class="accion" onclick="ver('profesionales')"><b>Profesionales y turnos</b><span>Cargá tus horarios o pedí un turno.</span></button>
-<button class="accion" onclick="ver('publicidad')"><b>Publicidad</b><span>Subí tu imagen, presupuesto y aprobación.</span></button>
-<button class="accion" onclick="ver('referidos')"><b>Referidos</b><span>Tu código y tus comisiones del 10%.</span></button>
-<button class="accion" onclick="ver('cobros')"><b>Cobros y mi QR</b><span>Tu caja, tu QR para descargar y pagos del mes.</span></button>
-<button class="accion" onclick="ver('billetera')"><b>Mi billetera</b><span>Tu ahorro en descuentos e historial.</span></button>
-</div>
-<div id="gestionContenido"></div>
+<section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><div id="gestionContenido"></div>
 <div class="card"><h3>Administrador</h3><p>Para ver todo el sistema, iniciá sesión como administrador con tu clave secreta.</p>
 <label>Clave secreta</label><input id="adminClave" type="password">
 <button onclick="entrarAdmin()">Entrar como administrador</button><div id="adminMsg"></div><div id="adminDatos"></div></div>
@@ -342,14 +328,8 @@ async function crearPub(){try{let f=new FormData();f.append("usuario_id",sesion?
  f.append("descripcion",$("pubComercio").value+" · "+$("pubDesc").value);f.append("whatsapp_comercio",$("pubWa").value);
  f.append("dias",$("pubDias").value);f.append("personas",$("pubPersonas").value);f.append("codigo_referido","");let arch=$("pubArchivo").files[0];if(arch)f.append("archivo",arch);
  let d=await api("/api/publicidad",{method:"POST",body:f});pubActual=d.publicidad||d;localStorage.setItem("nodo_pub",JSON.stringify(pubActual));
- $("pubPaso2").style.display="block";let imgGuardada=window.pubImgData;
- $("pubDiseno").innerHTML='<div style="background:#fff;border:2px solid #0b5fa5;border-radius:16px;overflow:hidden">'
- +'<div style="padding:10px 14px"><b style="font-size:26px;color:#0b5fa5;letter-spacing:1px">NODO</b> <span style="letter-spacing:4px;color:#38a3d1;font-weight:700">ARGENTINA</span></div>'
- +(imgGuardada?'<img src="'+imgGuardada+'" style="width:100%;display:block">':"")
- +'<div style="padding:12px 14px"><h3 style="margin:0">'+$("pubComercio").value+'</h3><p><b>'+$("pubTitulo").value+'</b></p><p>'+$("pubDesc").value+'</p>'
- +'<p>Pedilo por WhatsApp: '+$("pubWa").value+'</p></div></div>'
- +'<p><button onclick="descargarPieza()">Descargar imagen con logo NODO</button></p>';
- msg("pubMsg","Diseño listo para revisión. Sin tu aprobación, no se publica.");listaPub();
+ $("pubPaso2").style.display="block";generarDisenos();
+ listaPub();
  }catch(e){msg("pubMsg",e.message,1);}}
 
 function descargarPieza(){let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=1080;c.height=1350;let x=c.getContext("2d");
@@ -362,15 +342,80 @@ function descargarPieza(){let img=new Image();img.onload=()=>{let c=document.cre
  x.fillStyle="#0b5fa5";x.font="bold 40px Arial";x.fillText("WhatsApp: "+($("pubWa").value||""),48,1240);
  let a=document.createElement("a");a.download="nodo-publicidad.png";a.href=c.toDataURL("image/png");a.click();};
  if(window.pubImgData)img.src=window.pubImgData;else alert("Primero subí una imagen.");}
+
+let pubDisenoElegido=0,pubCorreccionTexto="";
+function dibujarDiseno(n,img){
+ let c=document.createElement("canvas");c.width=1080;c.height=1350;let x=c.getContext("2d");
+ let comercio=$("pubComercio").value||"Tu comercio",titulo=$("pubTitulo").value||"",desc=$("pubDesc").value||"",wa=$("pubWa").value||"";
+ function foto(y,h){if(!img)return;let e=Math.max(1080/img.width,h/img.height),w=img.width*e,hh=img.height*e;
+  x.save();x.beginPath();x.rect(0,y,1080,h);x.clip();x.drawImage(img,(1080-w)/2,y+(h-hh)/2,w,hh);x.restore();}
+ function logo(y,claro){x.fillStyle=claro?"#ffffff":"#0b5fa5";x.font="bold 54px Arial";x.fillText("NODO",48,y);
+  x.fillStyle=claro?"#cfeaff":"#38a3d1";x.font="bold 30px Arial";x.fillText("A R G E N T I N A",268,y);}
+ function texto(txt,y,max,alto){let palabras=txt.split(" "),linea="",yy=y;
+  for(let pa of palabras){if(x.measureText(linea+pa).width>max&&linea){x.fillText(linea,48,yy);yy+=alto;linea="";}linea+=pa+" ";}
+  if(linea)x.fillText(linea,48,yy);return yy+alto;}
+ if(n===0){ // Clasico blanco y celeste
+  x.fillStyle="#ffffff";x.fillRect(0,0,1080,1350);logo(84,false);foto(120,700);
+  x.fillStyle="#0b5fa5";x.fillRect(0,820,1080,14);
+  x.fillStyle="#123";x.font="bold 64px Arial";let y=texto(comercio,920,984,72);
+  x.fillStyle="#0b5fa5";x.font="bold 56px Arial";y=texto(titulo,y+6,984,64);
+  x.fillStyle="#345";x.font="38px Arial";y=texto(desc,y+4,984,46);
+  x.fillStyle="#0b5fa5";x.font="bold 42px Arial";x.fillText("WhatsApp: "+wa,48,1300);
+ }else if(n===1){ // Foto de fondo completa con franja
+  foto(0,1350);
+  let g=x.createLinearGradient(0,700,0,1350);g.addColorStop(0,"rgba(4,47,84,0)");g.addColorStop(1,"rgba(4,47,84,.94)");
+  x.fillStyle=g;x.fillRect(0,700,1080,650);logo(84,true);
+  x.fillStyle="#ffffff";x.font="bold 72px Arial";let y=texto(titulo,1010,984,80);
+  x.font="bold 48px Arial";y=texto(comercio,y+4,984,56);
+  x.font="38px Arial";y=texto(desc,y+2,984,46);
+  x.fillStyle="#7fd1f7";x.font="bold 44px Arial";x.fillText("WhatsApp: "+wa,48,1300);
+ }else{ // Franja celeste arriba, titulo grande
+  x.fillStyle="#0b5fa5";x.fillRect(0,0,1080,430);logo(84,true);
+  x.fillStyle="#ffffff";x.font="bold 76px Arial";texto(titulo,220,984,84);
+  foto(430,620);
+  x.fillStyle="#ffffff";x.fillRect(0,1050,1080,300);
+  x.fillStyle="#123";x.font="bold 56px Arial";let y=texto(comercio,1140,984,64);
+  x.fillStyle="#345";x.font="38px Arial";y=texto(desc,y+2,984,46);
+  x.fillStyle="#0b5fa5";x.font="bold 42px Arial";x.fillText("WhatsApp: "+wa,48,1300);
+ }
+ if(pubCorreccionTexto){x.fillStyle="rgba(255,255,255,.92)";x.fillRect(36,36,0,0);}
+ return c;
+}
+function generarDisenos(aviso){
+ let cont=$("pubDiseno");cont.innerHTML='<p><b>'+(aviso||"Generando tus diseños…")+'</b></p><p>Armando 3 opciones con tu imagen, tu promo y el logo de NODO.</p>';
+ let img=new Image();
+ let hacer=()=>{setTimeout(()=>{
+  let nombres=["Opción 1 · Clásica","Opción 2 · Foto de fondo","Opción 3 · Título grande"];
+  cont.innerHTML="<p><b>Elegí el diseño que más te guste:</b></p>"+nombres.map((nom,i)=>{
+   let cv=dibujarDiseno(i,window.pubImgData?img:null);
+   return '<div style="margin:14px 0"><p><b>'+nom+'</b></p><img src="'+cv.toDataURL("image/png")+'" style="width:100%;border-radius:14px;border:2px solid '+(i===pubDisenoElegido?"#0b5fa5":"#d7e6f2")+'">'
+   +'<p><button onclick="elegirDiseno('+i+')">'+(i===pubDisenoElegido?"✓ Este es el elegido":"Elegir este diseño")+'</button> '
+   +'<button onclick="descargarDiseno('+i+')">Descargar</button></p></div>';}).join("");
+  msg("pubMsg","Diseños listos. Elegí uno y aprobá, o pedí una corrección. Sin tu aprobación, no se publica.");
+ },900);};
+ if(window.pubImgData){img.onload=hacer;img.src=window.pubImgData;}else hacer();
+}
+function elegirDiseno(i){pubDisenoElegido=i;generarDisenos("Cambiando al diseño elegido…");}
+function descargarDiseno(i){let img=new Image();let bajar=()=>{let cv=dibujarDiseno(i,window.pubImgData?img:null);
+ let a=document.createElement("a");a.download="nodo-diseno-"+(i+1)+".png";a.href=cv.toDataURL("image/png");a.click();};
+ if(window.pubImgData){img.onload=bajar;img.src=window.pubImgData;}else bajar();}
 async function corregirPub(){try{if(!pubActual)throw new Error("Primero aceptá el presupuesto.");
- await post("/api/publicidad/"+pubActual.id+"/corregir",{correccion:$("pubCorreccion").value});
- msg("pubMsg","Corrección pedida. Revisá el nuevo diseño antes de aprobar.");}catch(e){msg("pubMsg",e.message,1);}}
+ let c=$("pubCorreccion").value.trim();if(!c)throw new Error("Escribí qué querés cambiar.");
+ msg("pubMsg","Editando tu diseño: \""+c+"\" …");
+ let bajo=c.toLowerCase();
+ if(/fondo|foto grande|imagen de fondo/.test(bajo))pubDisenoElegido=1;
+ else if(/titulo|título|grande|precio/.test(bajo))pubDisenoElegido=2;
+ else if(/clasico|clásico|blanco|simple/.test(bajo))pubDisenoElegido=0;
+ pubCorreccionTexto=c;
+ await post("/api/publicidad/"+pubActual.id+"/corregir",{correccion:c});
+ generarDisenos("Aplicando tu corrección: "+c);
+ }catch(e){msg("pubMsg",e.message,1);}}
 async function aprobarPub(){try{if(!pubActual)throw new Error("Primero aceptá el presupuesto.");
  await post("/api/publicidad/"+pubActual.id+"/aprobar",{});
  msg("pubMsg","Aprobada. Tu publicidad se publica en las redes de NODO.");listaPub();}catch(e){msg("pubMsg",e.message,1);}}
 async function listaPub(){try{let d=await api("/api/publicidad");let r=d.publicidades||d||[];
  let img=null;
- $("pubLista").innerHTML=r.length?r.map(x=>'<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:14px">':"")+"<p><b>"+x.titulo+"</b> · "+(x.estado||"en revisión")+" · "+pesos(x.precio_final)+'</p><button onclick="aprobarPubId(\''+x.id+'\')">Me gusta, aprobar</button> <button onclick="corregirPubId(\''+x.id+'\')">Pedir corrección</button></div>').join(""):"<p>Todavía no hay publicidades. Cargá la primera arriba: subís tu imagen, ves el presupuesto y decidís.</p>";}catch(e){$("pubLista").innerHTML="<p>Todavía no hay publicidades cargadas.</p>";}}
+ $("pubLista").innerHTML=r.length?r.map(x=>'<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:14px">':"")+"<p><b>"+x.titulo+"</b> · "+({pendiente_diseno:"en revisión",aprobada:"aprobada",publicada:"publicada",correccion:"en corrección"}[x.estado]||"en revisión")+" · "+pesos(x.precio_final)+'</p><button onclick="aprobarPubId(\''+x.id+'\')">Me gusta, aprobar</button> <button onclick="corregirPubId(\''+x.id+'\')">Pedir corrección</button></div>').join(""):"<p>Todavía no hay publicidades. Cargá la primera arriba: subís tu imagen, ves el presupuesto y decidís.</p>";}catch(e){$("pubLista").innerHTML="<p>Todavía no hay publicidades cargadas.</p>";}}
 async function aprobarPubId(id){try{await post("/api/publicidad/"+id+"/aprobar",{});listaPub();}catch(e){alert(e.message);}}
 async function corregirPubId(id){let c=prompt("¿Qué querés cambiar?");if(!c)return;
  try{await post("/api/publicidad/"+id+"/corregir",{correccion:c});listaPub();}catch(e){alert(e.message);}}
@@ -426,17 +471,12 @@ async function entrarAdmin(){try{let d=await api("/api/admin/todo",{headers:{"X-
  }catch(e){msg("adminMsg",e.message,1);}}
 
 function historialBilletera(){let b=JSON.parse(localStorage.getItem("nodo_billetera")||"[]");let el=$("bilHistorial");if(!el)return;
- let mes=new Date().getMonth(),anio=new Date().getFullYear();
- let tot=b.reduce((a,x)=>a+(x.ahorro||0),0);
- let totMes=b.filter(x=>{let d=new Date(x.ts||0);return d.getMonth()===mes&&d.getFullYear()===anio;}).reduce((a,x)=>a+(x.ahorro||0),0);
- if($("bilTotal"))$("bilTotal").textContent=pesos(tot);
- if($("bilTotalMes"))$("bilTotalMes").textContent=pesos(totMes);
  el.innerHTML=b.length?b.map(x=>"<p>"+x.fecha+" · Comercio "+x.codigo+" · Ahorro "+pesos(x.ahorro)+"</p>").join("")+"<p><b>Total ahorrado: "+pesos(b.reduce((a,x)=>a+x.ahorro,0))+"</b></p>":"<p>Todavía no tenés descuentos guardados. Escaneá el QR de un comercio y tu primer ahorro aparece acá.</p>";}
 function guardarDescuento(){let c=Number($("bilCompra").value),p=Number($("bilPct").value);
  if($("bilCodigo").value.replace(/\D/g,"").length<6){msg("bilMsg","Escaneá el QR o escribí el código de 6 dígitos del comercio.",1);return;}
  if(!c){msg("bilMsg","Escribí el monto de tu compra.",1);return;}
  let b=JSON.parse(localStorage.getItem("nodo_billetera")||"[]");
- b.push({ts:Date.now(),fecha:new Date().toLocaleString("es-AR"),codigo:$("bilCodigo").value,compra:c,pct:p,ahorro:c*p/100});
+ b.push({fecha:new Date().toLocaleString("es-AR"),codigo:$("bilCodigo").value,ahorro:c*p/100});
  localStorage.setItem("nodo_billetera",JSON.stringify(b));
  msg("bilMsg","Descuento guardado: pagás "+pesos(c-c*p/100)+" en lugar de "+pesos(c)+". Ahorraste "+pesos(c*p/100)+".");
  historialBilletera();}

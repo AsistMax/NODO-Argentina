@@ -51,8 +51,7 @@ def precio_publicidad(dias=1,personas=1000):
     return {"costo_interno":costo,"precio_final":total,"comision_referido":round(costo*0.10),"ganancia_nodo":round(costo*0.15),"dias":dias,"personas":personas}
 
 app=FastAPI(title="NODO Argentina")
-if os.path.isdir("static"):
-    app.mount("/static",StaticFiles(directory="static"),name="static")
+app.mount("/static",StaticFiles(directory="static"),name="static")
 app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_methods=["*"],allow_headers=["*"])
 def now(): return datetime.now(timezone.utc).isoformat()
 def hash_clave(clave,salt=None):
