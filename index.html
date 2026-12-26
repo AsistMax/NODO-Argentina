@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- saved from url=(0115)file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html -->
+<!-- saved from url=(0124)file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html -->
 <html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only">
 <title>NODO Argentina</title><style>
 :root{color-scheme:light only}*{box-sizing:border-box}html{background:#f4f9fd}body{margin:0;font-family:Arial,sans-serif;background:#f4f9fd;color:#123}
@@ -73,12 +73,12 @@ img,video{max-width:100%}
 <li><b>Ahorrás y queda anotado</b> en tu billetera de descuentos.</li></ol></div>
 </section>
 
-<section id="servicios"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Servicios</h2>
+<section id="servicios"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Servicios</h2>
 <p>Profesionales y comercios de Argentina. Buscá sin registrarte, por servicio y ciudad.</p>
 <label>¿Qué necesitás?</label><input id="q" placeholder="Ej: plomería, peluquería, panadería">
 <label>Ciudad</label><input id="ciudad" placeholder="Ciudad">
 <button onclick="buscar()">Buscar</button><div id="resultados"></div>
-<div class="card"><h3>Promos del día</h3><p>Promociones publicadas por los comercios. Vencen hoy a las 00:00.</p><div id="promos"><p>Failed to fetch</p></div>
+<div class="card"><h3>Promos del día</h3><p>Promociones publicadas por los comercios. Vencen hoy a las 00:00.</p><div id="promos"><p>Todavía no hay promos publicadas hoy.</p></div>
 <button onclick="cargarPromos()">Ver promos de hoy</button></div>
 <div class="card"><h3>Publicar promo del día</h3><p>Solo comercios. Descuentos desde 5% sin tope.</p>
 <label>Comercio</label><input id="promoComercio"><label>Título</label><input id="promoTitulo" placeholder="Ej: 20% en facturas">
@@ -86,7 +86,7 @@ img,video{max-width:100%}
 <button onclick="publicarPromo()">Publicar promo</button><div id="promoMsg"></div></div>
 </section>
 
-<section id="profesionales"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Profesionales</h2>
+<section id="profesionales"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Profesionales</h2>
 <img class="seccion-img" src="file:///C:/static/img/profesional.webp" alt="Profesional trabajando">
 <p>El profesional define sus horarios. El cliente solo elige.</p>
 <div class="card"><h3>Publicar mis datos y horarios</h3>
@@ -104,7 +104,7 @@ img,video{max-width:100%}
 <h4>Turnos reservados</h4><div id="turnos"></div></div>
 </section>
 
-<section id="publicidad"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Publicidad en todas las redes de NODO</h2>
+<section id="publicidad"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Publicidad en todas las redes de NODO</h2>
 <img class="seccion-img" src="file:///C:/static/img/publicidad.webp" alt="Comercio atendiendo">
 <p>Se publica solo en las redes de NODO, nunca en tus redes. Recién se publica cuando aprobás el diseño.</p>
 <div class="card"><h3>1 · Presupuesto</h3>
@@ -114,7 +114,7 @@ img,video{max-width:100%}
 <label>Duración</label><select id="pubDias" onchange="presupuestoEnVivo()"><option value="1">1 día</option><option value="3">3 días</option><option value="7">1 semana</option><option value="30">Todo el mes</option></select>
 <label>Alcance, personas</label><select id="pubPersonas" onchange="presupuestoEnVivo()"><option>1000</option><option>3000</option><option>5000</option><option>10000</option></select>
 <label>Imagen de tu local o producto</label><input id="pubArchivo" type="file" accept="image/*" onchange="verImagenPub()">
-<img id="pubVista" style="display:none;width:100%;border-radius:14px;margin:8px 0" alt="Vista previa de tu imagen">
+<img id="pubVista" style="display:none;width:100%;border-radius:14px;margin:8px 0" alt="Vista previa de tu imagen"><button id="btnQuitarImg" style="display:none" onclick="quitarImagenPub()">Quitar imagen</button>
 <div id="pubPrecio" class="msg">Presupuesto: calculando…</div><button onclick="crearPub()">Aceptar presupuesto y generar diseño</button></div>
 <div class="card" id="pubPaso2" style="display:none"><h3>2 · Revisá el diseño</h3><div id="pubDiseno" class="card"></div>
 <label>Pedí una corrección</label><input id="pubCorreccion" placeholder="Ej: cambiame esto, el precio va más grande">
@@ -124,7 +124,7 @@ img,video{max-width:100%}
 <div class="card"><h3>Tus publicidades</h3><div id="pubLista"></div></div>
 </section>
 
-<section id="referidos"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Ganá con Referidos</h2>
+<section id="referidos"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Ganá con Referidos</h2>
 <img class="seccion-img" src="file:///C:/static/img/referidos.webp" alt="Persona feliz refiriendo">
 <p>Invitá personas y comercios con tu código. Cobrá el 10% todos los meses que sigan activos. Compartí tu código desde tu WhatsApp.</p>
 <div class="grid">
@@ -137,7 +137,7 @@ img,video{max-width:100%}
 <li>No paga por registrarse ni por invitar.</li>
 <li>La invitación la mandás vos por tu WhatsApp.</li>
 <li>Cierre diario: una sola transferencia por referidor por día, dentro de las 24 hs.</li></ul>
-<p><a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('condiciones-referidos');return false">Leer condiciones de Referidos</a></p></div>
+<p><a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('condiciones-referidos');return false">Leer condiciones de Referidos</a></p></div>
 <div class="card"><h3>Quiero participar</h3>
 <label>Tu nombre</label><input id="refNombre"><label>Tu WhatsApp</label><input id="refWa">
 <label>Alias para cobrar (CBU/CVU)</label><input id="refAlias">
@@ -150,7 +150,7 @@ img,video{max-width:100%}
 <h4>Tus referidos y cierres</h4><div id="refHistorial"></div></div>
 </section>
 
-<section id="cobros"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Cobros</h2>
+<section id="cobros"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Cobros</h2>
 <img class="seccion-img" src="file:///C:/static/img/cobros-caja.webp" alt="Caja de comercio">
 <div class="card"><h3>Tu suscripción</h3><p id="cobroMes">Mes en curso: diciembre de 2026</p>
 <label>Plan</label><select id="cobroPlan"><option value="cliente">Cliente $2.700</option><option value="comercio">Comercio $19.900</option><option value="profesional">Profesional $5.000</option></select>
@@ -169,7 +169,7 @@ img,video{max-width:100%}
 <div class="card"><h3>Quién pagó y quién no</h3><div id="pagosMes"></div></div>
 </section>
 
-<section id="billetera"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Mi billetera de descuentos</h2>
+<section id="billetera"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Mi billetera de descuentos</h2>
 <p>Acá se guardan los descuentos que vas generando. No es dinero ni sirve para pagar: es tu historial de ahorro.</p>
 <div class="card"><h3>Escanear el QR del comercio</h3>
 <video id="camara" style="display:none;width:100%;border-radius:14px" playsinline=""></video>
@@ -180,7 +180,7 @@ img,video{max-width:100%}
 <label>Descuento % de hoy</label><input id="bilPct" type="number" value="10">
 <button onclick="guardarDescuento()">Guardar mi descuento</button><div id="bilMsg"></div></div>
 <div class="card"><h3>Tu ahorro</h3><div id="bilHistorial"></div></div></section>
-<section id="gestion"><p><button onclick="\&quot;ver('inicio')\&quot;">← Volver a Inicio</button></p><h2>Gestión</h2><div id="gestionContenido"></div>
+<section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><div id="gestionContenido"></div>
 <div class="card"><h3>Administrador</h3><p>Para ver todo el sistema, iniciá sesión como administrador con tu clave secreta.</p>
 <label>Clave secreta</label><input id="adminClave" type="password">
 <button onclick="entrarAdmin()">Entrar como administrador</button><div id="adminMsg"></div><div id="adminDatos"></div></div>
@@ -196,7 +196,7 @@ img,video{max-width:100%}
 <label>Rubro</label><input id="regRubro"></div>
 <div id="regProfesional" style="display:none"><label>Oficios: escribí todo lo que sabés hacer</label><textarea id="regOficios" placeholder="Ej: plomero, electricista, peluquero, esteticista"></textarea><label>Servicios que ofrecés</label><input id="regServicios" placeholder="Ej: corte, color, peinado"></div>
 <label>Código de referido que te recomendó, si tenés</label><input id="regRef">
-<label><input type="checkbox" id="regAcepto" style="width:auto"> Acepto los <a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('terminos');return false">Términos y Condiciones</a> y la <a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('privacidad');return false">Privacidad</a>.</label>
+<label><input type="checkbox" id="regAcepto" style="width:auto"> Acepto los <a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('terminos');return false">Términos y Condiciones</a> y la <a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('privacidad');return false">Privacidad</a>.</label>
 <p></p><button onclick="registrarse()">Crear mi cuenta</button><div id="regMsg"></div></section>
 
 <section id="ingreso"><h2>Ingresar</h2>
@@ -238,10 +238,10 @@ img,video{max-width:100%}
 <p>¿Tenés dudas sobre NODO? Escribinos por WhatsApp al <b>3834607740</b> y te respondemos.</p>
 <p><a href="https://wa.me/5493834607740?text=Hola%20NODO%20Argentina%2C%20necesito%20ayuda." target="_blank"><button>Escribinos por WhatsApp</button></a></p>
 <p><a href="mailto:nodo.cliente@gmail.com">nodo.cliente@gmail.com</a></p>
-<p><a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('terminos');return false">Términos y Condiciones</a> ·
-<a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('privacidad');return false">Privacidad</a> ·
-<a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('condiciones-referidos');return false">Condiciones de Referidos</a> ·
-<a href="file:///C:/Users/usuario/AppData/Local/Temp/87955a47-d0ca-4f7f-99bf-aeaf6f331cf9_nodo_x5f_github.zip.cf9/index.html#" onclick="ver('condiciones-publicidad');return false">Condiciones de Publicidad</a></p>
+<p><a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('terminos');return false">Términos y Condiciones</a> ·
+<a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('privacidad');return false">Privacidad</a> ·
+<a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('condiciones-referidos');return false">Condiciones de Referidos</a> ·
+<a href="file:///C:/Users/usuario/AppData/Local/Temp/63643d4c-caa9-4feb-b83f-6da5470a3046_nodo_x5f_subir_x5f_ahora.zip.046/index.html#" onclick="ver('condiciones-publicidad');return false">Condiciones de Publicidad</a></p>
 <p>Argentina · Publicidad, descuentos y cobros ordenados, en un solo lugar.</p></footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -254,7 +254,7 @@ function ver(id){document.querySelectorAll("section").forEach(s=>s.classList.rem
  if(id==="gestion")gestion(); if(id==="billetera")historialBilletera(); if(id==="cobros"){resumenCaja();pagosMes();} if(id==="referidos")panelReferidos();
  if(id==="profesionales"){cargarProfesionales();verTurnos();} if(id==="publicidad"){listaPub();presupuestoEnVivo();}}
 function msg(id,t,err){$(id).innerHTML='<div class="msg'+(err?' err':'')+'">'+t+'</div>';}
-async function api(url,op){let r=await fetch(url,op);let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"No pudimos completar la acción. Intentá de nuevo.");return d;}
+async function api(url,op){let r=await fetch(url,op);let d=await r.json().catch(()=>({}));if(!r.ok){let det=typeof d.detail==="string"?d.detail:"";throw new Error(det&&det.length<140&&!/permission|code|grant|supabase/i.test(det)?det:"No pudimos completar la acción. Intentá de nuevo en un momento.");}return d;}
 function post(url,body){return api(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}
 function pesos(n){return "$"+Number(n||0).toLocaleString("es-AR");}
 function checks(id){$(id).innerHTML=OFICIOS.map(o=>'<label style="display:block;font-weight:normal"><input type="checkbox" style="width:auto" value="'+o+'"> '+o+'</label>').join("");}
@@ -283,7 +283,7 @@ async function buscar(){try{let d=await api("/api/buscar?q="+encodeURIComponent(
  }catch(e){$("resultados").innerHTML='<div class="card">'+e.message+'</div>';}}
 async function cargarPromos(){try{let d=await api("/api/promociones");let r=d.promociones||d||[];
  $("promos").innerHTML=r.length?r.map(x=>'<p><b>'+x.comercio+'</b>: '+x.titulo+' (−'+x.porcentaje+'%)</p>').join(""):"<p>Todavía no hay promos publicadas hoy.</p>";
- }catch(e){$("promos").innerHTML="<p>"+e.message+"</p>";}}
+ }catch(e){$("promos").innerHTML="<p>Todavía no hay promos publicadas hoy.</p>";}}
 async function publicarPromo(){try{if(!$("promoComercio").value||!$("promoTitulo").value)throw new Error("Completá comercio y título.");
  await post("/api/promociones",{comercio:$("promoComercio").value,titulo:$("promoTitulo").value,descripcion:$("promoDesc").value,porcentaje:Number($("promoPct").value)});
  msg("promoMsg","Promoción publicada. Vence hoy a las 00:00.");cargarPromos();}catch(e){msg("promoMsg",e.message,1);}}
@@ -313,8 +313,9 @@ async function verTurnos(){try{let d=await api("/api/turnos");let r=d.turnos||d|
  $("turnos").innerHTML=r.length?r.map(x=>"<p>"+x.fecha+" "+x.horario+" · "+x.cliente_nombre+"</p>").join(""):"<p>Todavía no hay turnos.</p>";}catch(e){}}
 
 function verImagenPub(){let a=$("pubArchivo").files[0];if(!a)return;
- let r=new FileReader();r.onload=e=>{localStorage.setItem("nodo_pub_img",e.target.result);
-  $("pubVista").src=e.target.result;$("pubVista").style.display="block";};r.readAsDataURL(a);}
+ let r=new FileReader();r.onload=e=>{window.pubImgData=e.target.result;
+  $("pubVista").src=e.target.result;$("pubVista").style.display="block";$("btnQuitarImg").style.display="inline-block";};r.readAsDataURL(a);}
+function quitarImagenPub(){$("pubArchivo").value="";window.pubImgData=null;$("pubVista").removeAttribute("src");$("pubVista").style.display="none";$("btnQuitarImg").style.display="none";}
 async function presupuestoEnVivo(){let dias=Number($("pubDias").value),per=Number($("pubPersonas").value);
  let local=Math.round(4100*dias*(per/1000)*1.25);
  $("pubPrecio").innerHTML="Presupuesto final: <b>"+pesos(local)+"</b> por "+dias+" día(s), alcance "+per.toLocaleString("es-AR")+" personas. Sale en Google, Meta y WhatsApp.";
@@ -329,10 +330,26 @@ async function crearPub(){try{let f=new FormData();f.append("usuario_id",sesion?
  f.append("descripcion",$("pubComercio").value+" · "+$("pubDesc").value);f.append("whatsapp_comercio",$("pubWa").value);
  f.append("dias",$("pubDias").value);f.append("personas",$("pubPersonas").value);f.append("codigo_referido","");let arch=$("pubArchivo").files[0];if(arch)f.append("archivo",arch);
  let d=await api("/api/publicidad",{method:"POST",body:f});pubActual=d.publicidad||d;localStorage.setItem("nodo_pub",JSON.stringify(pubActual));
- $("pubPaso2").style.display="block";let imgGuardada=localStorage.getItem("nodo_pub_img");
- $("pubDiseno").innerHTML=(imgGuardada?'<img src="'+imgGuardada+'" style="width:100%;border-radius:14px">':"")+"<h3>"+$("pubComercio").value+"</h3><p>"+$("pubTitulo").value+"</p><p>"+$("pubDesc").value+"</p><p class='caption'>NODO · ARGENTINA</p>";
+ $("pubPaso2").style.display="block";let imgGuardada=window.pubImgData;
+ $("pubDiseno").innerHTML='<div style="background:#fff;border:2px solid #0b5fa5;border-radius:16px;overflow:hidden">'
+ +'<div style="padding:10px 14px"><b style="font-size:26px;color:#0b5fa5;letter-spacing:1px">NODO</b> <span style="letter-spacing:4px;color:#38a3d1;font-weight:700">ARGENTINA</span></div>'
+ +(imgGuardada?'<img src="'+imgGuardada+'" style="width:100%;display:block">':"")
+ +'<div style="padding:12px 14px"><h3 style="margin:0">'+$("pubComercio").value+'</h3><p><b>'+$("pubTitulo").value+'</b></p><p>'+$("pubDesc").value+'</p>'
+ +'<p>Pedilo por WhatsApp: '+$("pubWa").value+'</p></div></div>'
+ +'<p><button onclick="descargarPieza()">Descargar imagen con logo NODO</button></p>';
  msg("pubMsg","Diseño listo para revisión. Sin tu aprobación, no se publica.");listaPub();
  }catch(e){msg("pubMsg",e.message,1);}}
+
+function descargarPieza(){let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=1080;c.height=1350;let x=c.getContext("2d");
+ x.fillStyle="#ffffff";x.fillRect(0,0,1080,1350);x.fillStyle="#0b5fa5";x.font="bold 72px Arial";x.fillText("NODO",48,96);
+ x.fillStyle="#38a3d1";x.font="bold 40px Arial";x.fillText("A R G E N T I N A",330,96);
+ let escala=Math.max(1080/img.width,860/img.height);let w=img.width*escala,h=img.height*escala;
+ x.save();x.beginPath();x.rect(0,140,1080,860);x.clip();x.drawImage(img,(1080-w)/2,140+(860-h)/2,w,h);x.restore();
+ x.fillStyle="#123";x.font="bold 54px Arial";x.fillText($("pubComercio").value||"",48,1080);
+ x.font="42px Arial";x.fillText($("pubTitulo").value||"",48,1150);
+ x.fillStyle="#0b5fa5";x.font="bold 40px Arial";x.fillText("WhatsApp: "+($("pubWa").value||""),48,1240);
+ let a=document.createElement("a");a.download="nodo-publicidad.png";a.href=c.toDataURL("image/png");a.click();};
+ if(window.pubImgData)img.src=window.pubImgData;else alert("Primero subí una imagen.");}
 async function corregirPub(){try{if(!pubActual)throw new Error("Primero aceptá el presupuesto.");
  await post("/api/publicidad/"+pubActual.id+"/corregir",{correccion:$("pubCorreccion").value});
  msg("pubMsg","Corrección pedida. Revisá el nuevo diseño antes de aprobar.");}catch(e){msg("pubMsg",e.message,1);}}
@@ -340,7 +357,7 @@ async function aprobarPub(){try{if(!pubActual)throw new Error("Primero aceptá e
  await post("/api/publicidad/"+pubActual.id+"/aprobar",{});
  msg("pubMsg","Aprobada. Tu publicidad se publica en las redes de NODO.");listaPub();}catch(e){msg("pubMsg",e.message,1);}}
 async function listaPub(){try{let d=await api("/api/publicidad");let r=d.publicidades||d||[];
- let img=localStorage.getItem("nodo_pub_img");
+ let img=null;
  $("pubLista").innerHTML=r.length?r.map(x=>'<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:14px">':"")+"<p><b>"+x.titulo+"</b> · "+(x.estado||"en revisión")+" · "+pesos(x.precio_final)+'</p><button onclick="aprobarPubId(\''+x.id+'\')">Me gusta, aprobar</button> <button onclick="corregirPubId(\''+x.id+'\')">Pedir corrección</button></div>').join(""):"<p>Todavía no hay publicidades. Cargá la primera arriba: subís tu imagen, ves el presupuesto y decidís.</p>";}catch(e){$("pubLista").innerHTML="<p>Todavía no hay publicidades cargadas.</p>";}}
 async function aprobarPubId(id){try{await post("/api/publicidad/"+id+"/aprobar",{});listaPub();}catch(e){alert(e.message);}}
 async function corregirPubId(id){let c=prompt("¿Qué querés cambiar?");if(!c)return;
