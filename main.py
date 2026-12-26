@@ -12,6 +12,7 @@ CANVA_REDIRECT_URI, CANVA_BRAND_TEMPLATE_ID
 import os, uuid, hashlib, hmac, secrets, math
 from datetime import datetime, date, timezone
 from typing import Optional, List, Dict, Any
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request, HTTPException, Header, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
@@ -50,6 +51,7 @@ def precio_publicidad(dias=1,personas=1000):
     return {"costo_interno":costo,"precio_final":total,"comision_referido":round(costo*0.10),"ganancia_nodo":round(costo*0.15),"dias":dias,"personas":personas}
 
 app=FastAPI(title="NODO Argentina")
+app.mount("/static", StaticFiles(directory="static"), name="static")
 app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_methods=["*"],allow_headers=["*"])
 def now(): return datetime.now(timezone.utc).isoformat()
 def hash_clave(clave,salt=None):
@@ -82,7 +84,7 @@ async def health(): return {"ok":True,"canva_configurado":CANVA_ACTIVO,"planes":
 @app.get("/api/planes")
 async def planes(): return PLANES
 @app.get("/api/config-publica")
-async def config_publica(): return {"planes":PLANES,"correo":"nodo.cliente@gmail.com","pais":"Argentina","whatsapp_numero":env("WHATSAPP_NUMERO")}
+async def config_publica(): return {"planes":PLANES,"correo":"nodo.cliente@gmail.com","pais":"Argentina"}
 
 class Registro(BaseModel):
     nombre:str; usuario:str; clave:str; whatsapp:str=""; correo:str=""; rol:str="cliente"
