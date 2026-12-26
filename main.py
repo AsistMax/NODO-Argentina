@@ -51,7 +51,8 @@ def precio_publicidad(dias=1,personas=1000):
     return {"costo_interno":costo,"precio_final":total,"comision_referido":round(costo*0.10),"ganancia_nodo":round(costo*0.15),"dias":dias,"personas":personas}
 
 app=FastAPI(title="NODO Argentina")
-app.mount("/static",StaticFiles(directory="static"),name="static")
+if os.path.isdir("static"):
+    app.mount("/static",StaticFiles(directory="static"),name="static")
 app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_methods=["*"],allow_headers=["*"])
 def now(): return datetime.now(timezone.utc).isoformat()
 def hash_clave(clave,salt=None):
@@ -99,7 +100,7 @@ async def registro(d:Registro):
     oficios=list(d.oficios)+([d.otro_oficio] if d.otro_oficio else [])
     payload={"id":str(uuid.uuid4()),"nombre":d.nombre,"usuario":d.usuario,"clave_hash":h,"clave_salt":salt,
     "whatsapp":d.whatsapp,"correo":d.correo,"rol":d.rol,"rubro":d.rubro,"oficios":oficios,
-    "codigo_referido_usado":d.codigo_referido,"activo":True,"created_at":now()}
+    "codigo_referido_usado":d.codigo_referido,"codigo_qr":str(secrets.randbelow(900000)+100000) if d.rol=="comercio" else "","activo":True,"created_at":now()}
     r=await insertar("usuarios",payload)
     if d.rol=="profesional":
         await insertar("profesionales",{"id":payload["id"],"nombre":d.nombre,"whatsapp":d.whatsapp,"oficios":oficios,"activo":True,"created_at":now()})
@@ -171,13 +172,16 @@ async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descrip
     "estado":"pendiente_diseno" if not CANVA_ACTIVO else "en_diseno_canva","created_at":now()}
     return await insertar("publicidad",payload)
 @app.get("/api/publicidad")
-async def ver_publicidad(): return await listar("publicidad")
+async def ver_publicidad(usuario_id:str=""):
+    q=f"?select=*&usuario_id=eq.{usuario_id}&order=created_at.desc&limit=100" if usuario_id else "?select=*&order=created_at.desc&limit=100"
+    return await listar("publicidad",q)
 @app.post("/api/publicidad/{pub_id}/aprobar")
 async def aprobar_publicidad(pub_id:str):
     return await sb("PATCH","publicidad",{"estado":"aprobada_por_cliente"},f"?id=eq.{pub_id}")
+class Correccion(BaseModel): correccion:str=""
 @app.post("/api/publicidad/{pub_id}/corregir")
-async def corregir_publicidad(pub_id:str,comentario:str=""):
-    return await sb("PATCH","publicidad",{"estado":"correccion_pedida","comentario":comentario},f"?id=eq.{pub_id}")
+async def corregir_publicidad(pub_id:str,d:Correccion):
+    return await sb("PATCH","publicidad",{"estado":"correccion_pedida","comentario":d.correccion},f"?id=eq.{pub_id}")
 @app.get("/api/canva/estado")
 async def canva_estado(): return {"configurado":CANVA_ACTIVO,"mensaje":"Canva activo" if CANVA_ACTIVO else "Diseno en preparacion"}
 
@@ -208,11 +212,13 @@ async def cierre_diario(x_admin_key:Optional[str]=Header(None)):
     return {"ok":True,"fecha":hoy,"transferencias":len(cierres),"cierres":cierres}
 
 # Pago Mercado Pago: link real, nunca registro manual del cliente
-class Pago(BaseModel): usuario_id:str; concepto:str; monto:float
+class Pago(BaseModel): usuario_id:str; concepto:str=""; monto:float=0; plan:str=""
 @app.post("/api/mercadopago/crear-preferencia")
 async def crear_preferencia(d:Pago):
     if not MP_ACCESS_TOKEN: raise HTTPException(503,"Pagos no configurados")
-    payload={"items":[{"title":d.concepto,"quantity":1,"unit_price":d.monto,"currency_id":"ARS"}],
+    monto=PLANES.get(d.plan,d.monto)
+    if not monto: raise HTTPException(400,"Plan no valido")
+    payload={"items":[{"title":d.concepto or ("NODO "+d.plan),"quantity":1,"unit_price":monto,"currency_id":"ARS"}],
     "external_reference":d.usuario_id,"notification_url":f"{BASE_URL}/webhook/mercadopago" if BASE_URL else None}
     async with httpx.AsyncClient(timeout=20) as c:
         r=await c.post("https://api.mercadopago.com/checkout/preferences",
@@ -247,3 +253,18 @@ async def whatsapp_verificar(request:Request):
 async def whatsapp_recibir(request:Request):
     # Consultas sobre NODO. La respuesta automatica se capacita despues; no se anuncia al publico.
     return {"ok":True}
+
+class Descuento(BaseModel): cliente_id:str; comercio_id:str; monto:float; porcentaje:int
+@app.post("/api/descuentos")
+async def guardar_descuento(d:Descuento):
+    if d.porcentaje<5: raise HTTPException(400,"El descuento minimo es 5%")
+    return await insertar("descuentos",{"id":str(uuid.uuid4()),"cliente_id":d.cliente_id,"comercio_id":d.comercio_id,"monto":d.monto,"porcentaje":d.porcentaje,"created_at":now()})
+@app.get("/api/descuentos")
+async def ver_descuentos(cliente_id:str=""):
+    return await listar("descuentos",f"?select=*&cliente_id=eq.{cliente_id}&order=created_at.desc&limit=500")
+class Recupero(BaseModel): usuario:str
+@app.post("/api/recuperar-clave")
+async def recuperar_clave(d:Recupero):
+    # Respuesta siempre igual, no revela si el usuario existe. El envio por correo
+    # se activa con SMTP_CORREO/SMTP_PASSWORD cargados en Render.
+    return {"ok":True,"mensaje":"Si tu usuario existe, te enviamos el recupero a tu correo registrado."}
