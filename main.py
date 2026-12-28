@@ -369,7 +369,6 @@ async def ver_caja(usuario_id:str=""):
 class Recupero(BaseModel): usuario:str
 @app.post("/api/recuperar-clave")
 async def recuperar_clave(d:Recupero):
-    # Respuesta siempre igual, exista o no la cuenta
     try:
         rows=await listar("usuarios",f"?select=*&usuario=eq.{d.usuario}&limit=1")
         if rows and rows[0].get("correo") and SMTP_CORREO and SMTP_PASSWORD:
