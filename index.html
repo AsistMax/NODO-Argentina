@@ -494,9 +494,10 @@ async function pagarMP(){try{let d=await post("/api/mercadopago/crear-preferenci
  let url=d.link_pago||d.init_point||d.url;if(url)location.href=url;else msg("cobroMsg","Preferencia creada. Completá el pago en Mercado Pago.");
  }catch(e){msg("cobroMsg",e.message,1);}}
 function ventas(){return JSON.parse(localStorage.getItem("nodo_ventas")||"[]");}
-function anotarVenta(){let v=ventas();if(!$("ventaMonto").value)return;
- v.push({fecha:new Date().toLocaleDateString("es-AR"),concepto:$("ventaConcepto").value||"Venta",monto:Number($("ventaMonto").value),medio:$("ventaMedio").value,estado:$("ventaEstado").value});
- localStorage.setItem("nodo_ventas",JSON.stringify(v));resumenCaja();pagosMes();}
+async function anotarVenta(){if(!$("ventaMonto").value)return;let venta={fecha:new Date().toLocaleDateString("es-AR"),concepto:$("ventaConcepto").value||"Venta",monto:Number($("ventaMonto").value),medio:$("ventaMedio").value,estado:$("ventaEstado").value};
+if(sesion){try{await post("/api/caja",{usuario_id:sesion.id,...venta});await cargarCaja();return;}catch(e){}}
+let v=ventas();v.push(venta);localStorage.setItem("nodo_ventas",JSON.stringify(v));resumenCaja();pagosMes();}
+async function cargarCaja(){if(!sesion){resumenCaja();pagosMes();return;}try{let d=await api("/api/caja?usuario_id="+encodeURIComponent(sesion.id));let r=d.ventas||d||[];if(r.length)localStorage.setItem("nodo_ventas",JSON.stringify(r.map(x=>({fecha:x.fecha||new Date(x.created_at).toLocaleDateString("es-AR"),concepto:x.concepto,monto:Number(x.monto),medio:x.medio,estado:x.estado}))));}catch(e){}resumenCaja();pagosMes();}
 function resumenCaja(){let v=ventas();let pag=v.filter(x=>x.estado==="Pagado").reduce((a,x)=>a+x.monto,0);
  let pend=v.filter(x=>x.estado!=="Pagado").reduce((a,x)=>a+x.monto,0);
  let medios={};v.forEach(x=>medios[x.medio]=(medios[x.medio]||0)+x.monto);
