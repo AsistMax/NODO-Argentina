@@ -193,7 +193,32 @@ async def corregir_publicidad(pub_id:str,d:dict):
 @app.get("/api/canva/estado")
 async def canva_estado(): return {"configurado":CANVA_ACTIVO,"mensaje":"Canva activo" if CANVA_ACTIVO else "Diseno en preparacion"}
 
-# Referidos: alias obligatorio, 10% directos, cierre diario agregado
+# Referidos: alias obligatorio, 50% primer pago y 10% desde el segundo mes, directos, cierre diario agregado
+async def generar_comision_referido(cliente_id,monto):
+    # 50% primer pago del referido directo, 10% desde el segundo mes si sigue activo y pagando
+    try:
+        u=await listar("usuarios",f"?select=*&id=eq.{cliente_id}&limit=1")
+        if not u: return None
+        codigo=(u[0].get("codigo_referido_usado") or "").strip()
+        if not codigo: return None
+        refs=await listar("referidos",f"?select=*&codigo=eq.{codigo}&activo=eq.true&limit=1")
+        if not refs: return None
+        previas=await listar("comisiones",f"?select=id&cliente_id=eq.{cliente_id}&tipo=like.referido*&limit=100")
+        tasa=0.50 if not previas else 0.10
+        comision=round(monto*tasa,2)
+        reg={"id":str(uuid.uuid4()),"beneficiario_id":refs[0].get("usuario_id"),"cliente_id":cliente_id,
+        "tipo":"referido_50_primer_mes" if tasa==0.50 else "referido_10_cartera_activa",
+        "monto":comision,"estado":"pendiente","fecha":date.today().isoformat(),"created_at":now()}
+        await insertar("comisiones",reg)
+        try:
+            await insertar("comisiones_referidos",{"id":str(uuid.uuid4()),"referidor_id":refs[0].get("usuario_id"),
+            "referido_id":cliente_id,"monto":comision,"alias_cobro":refs[0].get("alias_cobro",""),
+            "estado":"pendiente","fecha":date.today().isoformat(),"created_at":now()})
+        except Exception: pass
+        return reg
+    except Exception:
+        return None
+
 class Referido(BaseModel): usuario_id:str; alias_cobro:str; titular:str; cuit:str; acepta:bool=False
 @app.post("/api/referidos/participar")
 async def participar(d:Referido):
@@ -283,6 +308,7 @@ async def pago_efectivo(d:Efectivo):
     await insertar("rendiciones",rend)
     await insertar("comisiones",{"id":str(uuid.uuid4()),"beneficiario_id":d.asesor_id,"cliente_id":d.cliente_id,
     "tipo":"asesor_50_inicial","monto":comision,"estado":"cobrada_en_efectivo","fecha":date.today().isoformat(),"created_at":now()})
+    await generar_comision_referido(d.cliente_id,monto)
     comp=await comprobante(d.cliente_id,"pago_efectivo",monto,f"Plan {d.plan} pagado en efectivo a tu asesor. Vence {vence}")
     return {"ok":True,"monto":monto,"comision_asesor":comision,"monto_a_rendir":a_rendir,"fecha_vencimiento":vence,"comprobante":comp}
 @app.get("/api/rendiciones")
