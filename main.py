@@ -110,13 +110,16 @@ async def registro(d:Registro):
     r=await insertar("usuarios",payload)
     if d.rol=="profesional":
         await insertar("profesionales",{"id":payload["id"],"nombre":d.nombre,"whatsapp":d.whatsapp,"oficios":oficios,"activo":True,"created_at":now()})
-    return {"ok":True,"usuario_id":payload["id"],"rol":d.rol,"precio":PLANES[d.rol]}
-class Ingreso(BaseModel): usuario:str; clave:str
+    return {"ok":True,"usuario_id":payload["id"],"rol":d.rol,"precio":PLANES[d.rol],"codigo_qr":payload["codigo_qr"]}
+class Ingreso(BaseModel): usuario:str; clave:str; rol:str=""
 @app.post("/api/ingreso")
 async def ingreso(d:Ingreso):
     rows=await listar("usuarios",f"?select=*&usuario=eq.{d.usuario}&limit=1")
     if not rows or not clave_ok(d.clave,rows[0].get("clave_salt",""),rows[0].get("clave_hash","")):
         raise HTTPException(401,"Usuario o clave incorrectos")
+    if d.rol and rows[0].get("rol") and d.rol!=rows[0]["rol"]:
+        nombres={"cliente":"Cliente","comercio":"Comercio","profesional":"Profesional"}
+        raise HTTPException(401,f"Esa cuenta es de {nombres.get(rows[0]['rol'],rows[0]['rol'])}. Elegi ese rol para ingresar.")
     u={k:v for k,v in rows[0].items() if k not in ("clave_hash","clave_salt")}
     return {"ok":True,"usuario":u}
 @app.get("/api/mi-panel/{usuario_id}")
@@ -151,11 +154,14 @@ async def crear_turno(d:Turno):
 @app.get("/api/turnos")
 async def ver_turnos(): return await listar("turnos")
 
-class Promo(BaseModel): comercio_id:str; titulo:str; descripcion:str=""; descuento:int=5; fecha:str=""
+class Promo(BaseModel): comercio_id:str=""; comercio:str=""; titulo:str; descripcion:str=""; descuento:int=0; porcentaje:int=0; fecha:str=""
 @app.post("/api/promociones")
 async def crear_promo(d:Promo):
-    if d.descuento<5: raise HTTPException(400,"El descuento minimo es 5%")
-    return await insertar("promociones",{**d.dict(),"id":str(uuid.uuid4()),"created_at":now()})
+    pct=d.porcentaje or d.descuento
+    if pct<5: raise HTTPException(400,"El descuento minimo es 5%")
+    return await insertar("promociones",{"id":str(uuid.uuid4()),"comercio_id":d.comercio_id or d.comercio,
+    "comercio":d.comercio or d.comercio_id,"titulo":d.titulo,"descripcion":d.descripcion,
+    "descuento":pct,"porcentaje":pct,"fecha":d.fecha or date.today().isoformat(),"created_at":now()})
 @app.get("/api/promociones")
 async def ver_promos(): return await listar("promociones")
 
@@ -167,7 +173,7 @@ async def publicidad_precio(dias:int=1,personas:int=1000):
 @app.post("/api/publicidad")
 async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descripcion:str=Form(""),
     whatsapp_comercio:str=Form(...),dias:int=Form(1),personas:int=Form(1000),codigo_referido:str=Form(""),miniatura:str=Form(""),
-    archivo:Optional[UploadFile]=File(None)):
+    archivo:Optional[UploadFile]=File(None),logo:Optional[UploadFile]=File(None)):
     p=precio_publicidad(dias,personas); nombre_archivo=""
     if archivo and archivo.filename:
         datos=await archivo.read()
@@ -219,14 +225,15 @@ async def generar_comision_referido(cliente_id,monto):
     except Exception:
         return None
 
-class Referido(BaseModel): usuario_id:str; alias_cobro:str; titular:str; cuit:str; acepta:bool=False
+class Referido(BaseModel): usuario_id:str=""; nombre:str=""; whatsapp:str=""; alias_cobro:str=""; alias:str=""; titular:str; cuit:str=""; cuil:str=""; acepta:bool=True
 @app.post("/api/referidos/participar")
 async def participar(d:Referido):
     if not d.acepta: raise HTTPException(400,"Acepta las condiciones del programa")
-    if not d.alias_cobro or not d.titular or len(_re.sub(r"\D","",d.cuit)) not in (11,): raise HTTPException(400,"Completa alias, titular y CUIT/CUIL de 11 digitos")
+    alias=d.alias_cobro or d.alias; cuit=d.cuit or d.cuil
+    if not alias or not d.titular or len(_re.sub(r"\D","",cuit)) not in (11,): raise HTTPException(400,"Completa alias, titular y CUIT/CUIL de 11 digitos")
     codigo="NODO-"+secrets.token_hex(3).upper()
-    await insertar("referidos",{"id":str(uuid.uuid4()),"usuario_id":d.usuario_id,"codigo":codigo,
-    "alias_cobro":d.alias_cobro,"titular":d.titular,"cuit":d.cuit,"activo":True,"created_at":now()})
+    await insertar("referidos",{"id":str(uuid.uuid4()),"usuario_id":d.usuario_id or d.whatsapp,"nombre":d.nombre,
+    "whatsapp":d.whatsapp,"codigo":codigo,"alias_cobro":alias,"titular":d.titular,"cuit":cuit,"activo":True,"created_at":now()})
     return {"ok":True,"codigo":codigo,"link":f"/r/{codigo}"}
 @app.post("/api/referidos/cierre-diario")
 async def cierre_diario(x_admin_key:Optional[str]=Header(None)):
@@ -262,10 +269,25 @@ async def crear_preferencia(d:Pago):
 async def webhook_mp(request:Request):
     datos=await request.json()
     pago_id=str((datos.get("data") or {}).get("id") or datos.get("id") or "")
-    if pago_id and await listar("pagos",f"?select=id&pago_mp_id=eq.{pago_id}&limit=1"):
+    if not pago_id: return {"ok":True}
+    if await listar("pagos",f"?select=id&pago_mp_id=eq.{pago_id}&limit=1"):
         return {"ok":True,"duplicado":True}
-    await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"datos":datos,"estado":"notificado","created_at":now()})
-    return {"ok":True}
+    estado="notificado"; monto=0; usuario_id=""
+    if MP_ACCESS_TOKEN:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r=await c.get(f"https://api.mercadopago.com/v1/payments/{pago_id}",
+            headers={"Authorization":f"Bearer {MP_ACCESS_TOKEN}"})
+        if r.status_code<400:
+            p=r.json(); estado=p.get("status","notificado")
+            monto=float(p.get("transaction_amount") or 0); usuario_id=str(p.get("external_reference") or "")
+    await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"usuario_id":usuario_id,
+    "monto":monto,"datos":datos,"estado":estado,"created_at":now()})
+    if estado=="approved" and usuario_id:
+        vence=(date.today()+timedelta(days=30)).isoformat()
+        await sb("PATCH","usuarios",{"estado_pago":"pagado","fecha_vencimiento":vence,"activo":True},f"?id=eq.{usuario_id}")
+        if monto: await generar_comision_referido(usuario_id,monto)
+        await comprobante(usuario_id,"pago_mercadopago",monto,f"Suscripcion pagada. Vence {vence}")
+    return {"ok":True,"estado":estado}
 
 # Admin: clave unica, acceso a todo. Si ADMIN_KEY falta, nadie entra.
 @app.get("/api/admin/todo")
@@ -335,7 +357,45 @@ async def billetera(usuario_id:str):
     return {"ahorro_total":round(ahorro,2),"descuentos":desc,"referidos":refs,
     "comisiones":coms,"pendiente_cobro":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")=="pendiente"),2),
     "cobrado":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")!="pendiente"),2)}
+
+class VentaCaja(BaseModel): usuario_id:str; fecha:str=""; concepto:str="Venta"; monto:float; medio:str="Efectivo"; estado:str="Pagado"
+@app.post("/api/caja")
+async def guardar_venta_caja(d:VentaCaja):
+    return await insertar("ventas_caja",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+@app.get("/api/caja")
+async def ver_caja(usuario_id:str=""):
+    q=f"?select=*&usuario_id=eq.{usuario_id}&order=created_at.desc&limit=500" if usuario_id else "?select=*&order=created_at.desc&limit=500"
+    return {"ventas":await listar("ventas_caja",q)}
 class Recupero(BaseModel): usuario:str
 @app.post("/api/recuperar-clave")
 async def recuperar_clave(d:Recupero):
+    # Respuesta siempre igual, exista o no la cuenta
+    try:
+        rows=await listar("usuarios",f"?select=*&usuario=eq.{d.usuario}&limit=1")
+        if rows and rows[0].get("correo") and SMTP_CORREO and SMTP_PASSWORD:
+            token=secrets.token_urlsafe(32)
+            await sb("PATCH","usuarios",{"recupero_token":hashlib.sha256(token.encode()).hexdigest(),
+            "recupero_vence":(datetime.now(timezone.utc)+timedelta(hours=2)).isoformat()},f"?id=eq.{rows[0]['id']}")
+            link=f"{BASE_URL}/?recupero={token}" if BASE_URL else token
+            import smtplib; from email.message import EmailMessage
+            msg=EmailMessage(); msg["Subject"]="NODO Argentina: restablece tu clave"
+            msg["From"]=SMTP_CORREO; msg["To"]=rows[0]["correo"]
+            msg.set_content(f"Hola {rows[0].get('nombre','')}. Para crear una clave nueva entra a: {link}\nEl enlace vence en 2 horas. Si no lo pediste, ignora este correo.")
+            with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=20) as smtp:
+                smtp.login(SMTP_CORREO,SMTP_PASSWORD); smtp.send_message(msg)
+    except Exception:
+        pass
     return {"ok":True,"mensaje":"Si tu usuario existe, te enviamos el recupero a tu correo registrado."}
+class Restablecer(BaseModel): token:str; clave:str
+@app.post("/api/restablecer-clave")
+async def restablecer_clave(d:Restablecer):
+    if len(d.clave)<6: raise HTTPException(400,"La clave debe tener al menos 6 caracteres")
+    h=hashlib.sha256(d.token.encode()).hexdigest()
+    rows=await listar("usuarios",f"?select=*&recupero_token=eq.{h}&limit=1")
+    if not rows: raise HTTPException(400,"El enlace no es valido o ya vencio. Pedi uno nuevo.")
+    vence=rows[0].get("recupero_vence") or ""
+    if vence and vence<datetime.now(timezone.utc).isoformat():
+        raise HTTPException(400,"El enlace vencio. Pedi uno nuevo.")
+    salt,clave_hash=hash_clave(d.clave)
+    await sb("PATCH","usuarios",{"clave_hash":clave_hash,"clave_salt":salt,"recupero_token":None,"recupero_vence":None},f"?id=eq.{rows[0]['id']}")
+    return {"ok":True,"mensaje":"Clave actualizada. Ya podes iniciar sesion."}

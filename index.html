@@ -30,8 +30,12 @@ img,video{max-width:100%}
 .accion b{display:block;font-size:18px;color:#0b5fa5;margin-bottom:4px}
 .accion span{font-size:14px;color:#456}
 @media(max-width:640px){nav{grid-template-columns:repeat(4,1fr)}.acciones{grid-template-columns:1fr 1fr}}
-.menu-servicios{position:relative;display:inline-block}.solapa{display:none;position:absolute;left:0;top:110%;background:#fff;border:2px solid #bfe0f5;border-radius:14px;padding:8px;z-index:50;min-width:250px;box-shadow:0 10px 30px rgba(11,79,130,.18)}.solapa.abierta{display:block}.solapa button{display:block;width:100%;text-align:left;margin:4px 0}.ojo{background:#e8f4fc;color:#0b4f82;padding:8px 12px}</style></head><body>
-<header><h1>NODO<small>ARGENTINA</small></h1><nav>
+.menu-servicios{position:relative;display:inline-block}.solapa{display:none;position:absolute;left:0;top:110%;background:#fff;border:2px solid #bfe0f5;border-radius:14px;padding:8px;z-index:50;min-width:250px;box-shadow:0 10px 30px rgba(11,79,130,.18)}.solapa.abierta{display:block}.solapa button{display:block;width:100%;text-align:left;margin:4px 0}.ojo{background:#e8f4fc;color:#0b4f82;padding:8px 12px}.fila-superior{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.acceso-superior{display:flex;gap:8px;flex:0 0 auto}.btn-iniciar{background:#0b4f82;color:#fff;font-weight:700}.btn-iniciar:hover{background:#1479c9;color:#fff}
+nav button:hover,.solapa button:hover{background:#bfe0f5;color:#073a5e;box-shadow:inset 0 0 0 2px #1479c9}
+button:focus-visible,a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait}
+.acceso-nodo{font-size:13px;color:#789;margin-top:22px}.acceso-nodo summary{cursor:pointer}</style></head><body>
+<header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
 <span class="menu-servicios"><button onclick="document.getElementById('solapaServicios').classList.toggle('abierta')">Servicios ▾</button><span id="solapaServicios" class="solapa">
 <button onclick="irServicio('servicios')">Buscar comercios y profesionales</button>
@@ -44,8 +48,6 @@ img,video{max-width:100%}
 <button onclick="ver('referidos')">Generar ingresos</button>
 <button onclick="ver('gestion')">Gestión</button>
 <button onclick="ver('billetera')">Mi billetera</button>
-<button onclick="ver('ingreso')">Iniciar sesión</button>
-<button id="btnSalir" onclick="salir()" style="display:none">Salir</button>
 </nav><p id="sesionInfo" class="caption"></p></header><main>
 
 <section id="inicio" class="activa">
@@ -120,7 +122,7 @@ img,video{max-width:100%}
 <label>Tu WhatsApp</label><input id="pubWa">
 <label>Duración</label><select id="pubDias" onchange="presupuestoEnVivo()"><option value="1">1 día</option><option value="3">3 días</option><option value="7">1 semana</option><option value="30">Todo el mes</option></select>
 <label>Alcance, personas</label><select id="pubPersonas" onchange="presupuestoEnVivo()"><option>1000</option><option>3000</option><option>5000</option><option>10000</option></select>
-<label>Imagen de tu local o producto</label><input id="pubArchivo" type="file" accept="image/*" onchange="verImagenPub()">
+<label>Imagen de tu local o producto</label><input id="pubArchivo" type="file" accept="image/*" onchange="verImagenPub()"><label>Logo de tu comercio (opcional)</label><input id="pubLogo" type="file" accept="image/*" onchange="verLogoPub()"><img id="pubLogoVista" style="display:none;max-width:160px;border-radius:12px;margin:8px 0" alt="Vista previa de tu logo"><button id="btnQuitarLogo" style="display:none" onclick="quitarLogoPub()">Quitar logo</button><p class="caption">Subí tu imagen y tu logo: el flyer se arma en base a tu comercio. Tu marca es la protagonista.</p>
 <img id="pubVista" style="display:none;width:100%;border-radius:14px;margin:8px 0" alt="Vista previa de tu imagen"><button id="btnQuitarImg" style="display:none" onclick="quitarImagenPub()">Quitar imagen</button>
 <div id="pubPrecio" class="msg">Presupuesto: calculando…</div><button onclick="crearPub()">Aceptar presupuesto y generar diseño</button></div>
 <div class="card" id="pubPaso2" style="display:none"><h3>2 · Revisá el diseño</h3><div id="pubDiseno" class="card"></div>
@@ -200,9 +202,8 @@ img,video{max-width:100%}
 <button class="accion" onclick="ver('cobros')"><b>Cobros y mi QR</b><span>Tu caja, tu QR para descargar y pagos del mes.</span></button>
 <button class="accion" onclick="ver('billetera')"><b>Mi billetera</b><span>Tu ahorro en descuentos e historial.</span></button>
 </div><div id="gestionContenido"></div>
-<details style="margin-top:26px"><summary class="caption">Acceso administrador</summary><div class="card"><h3>Administrador</h3><p>Para ver todo el sistema, iniciá sesión como administrador con tu clave secreta.</p>
-<label>Clave secreta</label><input id="adminClave" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('adminClave',this)">👁 Ver</button>
-<button onclick="entrarAdmin()">Entrar como administrador</button><div id="adminMsg"></div><div id="adminDatos"></div></div></details>
+<details class="acceso-nodo"><summary>Acceso NODO</summary><div class="card"><label>Clave</label><input id="adminClave" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('adminClave',this)">👁 Ver</button>
+<button onclick="entrarAdmin()">Entrar</button><div id="adminMsg"></div><div id="adminDatos"></div></div></details>
 </section>
 
 <section id="registro"><h2>Creá tu cuenta</h2><p>¿Ya tenés cuenta? <button onclick="ver('ingreso')">Ingresar</button></p>
@@ -219,10 +220,10 @@ img,video{max-width:100%}
 <p></p><button onclick="registrarse()">Crear mi cuenta</button><div id="regMsg"></div></section>
 
 <section id="ingreso"><h2>Iniciar sesión</h2>
-<p>El público puede mirar y buscar sin registrarse. Para publicar, reservar o gestionar, iniciá sesión con tu rol.</p>
+<p>El público puede mirar y buscar sin registrarse. Para publicar, reservar o gestionar, iniciá sesión con tu rol.</p><label>Ingresás como</label><select id="ingRol"><option value="cliente">Cliente</option><option value="comercio">Comercio</option><option value="profesional">Profesional</option></select>
 
 <label>Usuario o WhatsApp</label><input id="ingUsuario" autocomplete="off" autocapitalize="none"><label>Clave</label><input id="ingClave" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('ingClave',this)">👁 Ver</button>
-<button onclick="ingresar()">Ingresar</button><div id="ingMsg"></div><p><p><button onclick="recuperarClave()">Olvidé mi clave</button></p><p>¿Todavía no tenés cuenta?</p><button onclick="ver('registro')">Registrarse</button></section>
+<button onclick="ingresar()">Ingresar</button><div id="ingMsg"></div><div id="recuperoBox" class="card" style="display:none"><h3>Creá tu clave nueva</h3><label>Clave nueva</label><input id="recClave" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('recClave',this)">👁 Ver</button><label>Repetí tu clave nueva</label><input id="recClave2" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('recClave2',this)">👁 Ver</button><p></p><button onclick="restablecerClave()">Guardar clave nueva</button><div id="recMsg"></div></div><p><p><button onclick="recuperarClave()">Olvidé mi clave</button></p><p>¿Todavía no tenés cuenta?</p><button onclick="ver('registro')">Registrarse</button></section>
 
 <section id="terminos"><h2>Términos y Condiciones</h2><div class="card">
 <p><b>Quién es NODO.</b> NODO Argentina es una plataforma de publicidad, promociones, descuentos, turnos y orden de cobros para clientes, comercios y profesionales en Argentina. NODO no vende los productos de los comercios ni presta los servicios de los profesionales: cada comercio y profesional es responsable de lo que ofrece, de sus precios y de cumplir su promoción.</p>
@@ -264,13 +265,18 @@ img,video{max-width:100%}
 <p>Argentina · Publicidad, descuentos y cobros ordenados, en un solo lugar.</p></footer>
 <script>
 const $=id=>document.getElementById(id);
+document.addEventListener('click',e=>{let sol=document.getElementById('solapaServicios');if(sol&&sol.classList.contains('abierta')&&!e.target.closest('.menu-servicios'))sol.classList.remove('abierta');
+let b=e.target.closest('button');if(!b||b.disabled)return;let oc=b.getAttribute('onclick')||'';
+if(/^(crearPub|registrarse|ingresar|participarReferidos|publicarPromo|guardarProfesional|reservarTurno|pagarMP|aprobarPub|corregirPub|entrarAdmin|anotarVenta|guardarDescuento)/.test(oc)){b.disabled=true;setTimeout(()=>b.disabled=false,2500);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('solapaServicios').classList.remove('abierta')});
+
 const OFICIOS=["Plomero","Electricista","Carpintero","Peluquero","Jardinero","Repostero","Esteticista","Técnico en refrigeración","Clases particulares","Albañil","Pintor","Mecánico"];
 const PLANES={cliente:2700,comercio:19900,profesional:5000,asesor:0};
 let sesion=JSON.parse(localStorage.getItem("nodo_sesion")||"null");
 let pubActual=JSON.parse(localStorage.getItem("nodo_pub")||"null");
 let profesionales=[];
-function irServicio(id){document.getElementById("solapaServicios").classList.remove("abierta");ver(id);} function verClave(id,btn){let i=$(id);i.type=i.type==="password"?"text":"password";btn.textContent=i.type==="password"?"👁 Ver":"🙈 Ocultar";} function limpiarClaves(){["ingUsuario","ingClave","regClave","regClave2","adminClave"].forEach(id=>{let e=$(id);if(e){e.value="";e.type="password";}});} function ver(id){if(id==="ingreso"||id==="registro")limpiarClaves();document.querySelectorAll("section").forEach(s=>s.classList.remove("activa"));$(id).classList.add("activa");window.scrollTo(0,0);
- if(id==="gestion")gestion(); if(id==="billetera")historialBilletera(); if(id==="cobros"){resumenCaja();pagosMes();} if(id==="referidos")panelReferidos();
+function irServicio(id){document.getElementById("solapaServicios").classList.remove("abierta");ver(id);} function verClave(id,btn){let i=$(id);i.type=i.type==="password"?"text":"password";btn.textContent=i.type==="password"?"👁 Ver":"🙈 Ocultar";} function limpiarClaves(){["ingUsuario","ingClave","regClave","regClave2","adminClave","recClave","recClave2"].forEach(id=>{let e=$(id);if(e){e.value="";e.type="password";}});} function ver(id){if(id==="ingreso"||id==="registro")limpiarClaves();document.querySelectorAll("section").forEach(s=>s.classList.remove("activa"));$(id).classList.add("activa");window.scrollTo(0,0);
+ if(id==="gestion")gestion(); if(id==="billetera")historialBilletera(); if(id==="cobros"){cargarCaja();} if(id==="referidos")panelReferidos();
  if(id==="profesionales"){cargarProfesionales();verTurnos();} if(id==="publicidad"){listaPub();presupuestoEnVivo();}}
 function msg(id,t,err){$(id).innerHTML='<div class="msg'+(err?' err':'')+'">'+t+'</div>';}
 async function api(url,op){let r=await fetch(url,op);let d=await r.json().catch(()=>({}));if(!r.ok){let det=typeof d.detail==="string"?d.detail:"";throw new Error(det&&det.length<140&&!/permission|code|grant|supabase/i.test(det)?det:"No pudimos completar la acción. Intentá de nuevo en un momento.");}return d;}
@@ -285,17 +291,17 @@ async function registrarse(){try{if($("regClave").value.length<6)throw new Error
  let of=$("regOficios").value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
  if($("regRol").value==="profesional"&&!of.length)throw new Error("Escribí al menos un oficio, todo lo que sabés hacer.");
  let d=await post("/api/registro",{nombre:$("regNombre").value,usuario:$("regUsuario").value,clave:$("regClave").value,whatsapp:$("regWa").value,correo:$("regCorreo").value,rol:$("regRol").value,rubro:$("regRubro").value||$("regNombreComercio").value,oficios:of,otro_oficio:"",codigo_referido:$("regRef").value});
- sesion={id:d.usuario_id,nombre:$("regNombre").value,rol:d.rol,whatsapp:$("regWa").value,comercio:$("regNombreComercio").value};
+ sesion={id:d.usuario_id,nombre:$("regNombre").value,usuario:$("regUsuario").value,rol:d.rol,whatsapp:$("regWa").value,correo:$("regCorreo").value,rubro:$("regRubro").value||$("regNombreComercio").value,plan:d.rol,estado_pago:"pendiente",fecha_vencimiento:"",codigo_qr:d.codigo_qr||""};
  localStorage.setItem("nodo_sesion",JSON.stringify(sesion));pintarSesion();
  msg("regMsg","Cuenta creada. Ya estás adentro como "+d.rol+".");ver("gestion");
  }catch(e){msg("regMsg",e.message,1);}}
-async function ingresar(){try{let d=await post("/api/ingreso",{usuario:$("ingUsuario").value,clave:$("ingClave").value});let u=d.usuario||d;
- sesion={id:u.id,nombre:u.nombre||$("ingUsuario").value,rol:u.rol||"cliente",whatsapp:u.whatsapp||"",codigo_qr:u.codigo_qr||""};
+async function ingresar(){try{let d=await post("/api/ingreso",{usuario:$("ingUsuario").value,clave:$("ingClave").value,rol:$("ingRol").value});let u=d.usuario||d;
+ sesion={id:u.id,nombre:u.nombre||$("ingUsuario").value,usuario:u.usuario||"",rol:u.rol||"cliente",whatsapp:u.whatsapp||"",correo:u.correo||"",rubro:u.rubro||"",plan:u.plan||u.rol||"cliente",estado_pago:u.estado_pago||"",fecha_vencimiento:u.fecha_vencimiento||"",codigo_qr:u.codigo_qr||""};
  localStorage.setItem("nodo_sesion",JSON.stringify(sesion));pintarSesion();ver("gestion");
  }catch(e){msg("ingMsg",e.message,1);}}
 function salir(){limpiarClaves();sesion=null;localStorage.removeItem("nodo_sesion");pintarSesion();ver("inicio");}
 function pintarSesion(){$("btnSalir").style.display=sesion?"inline-block":"none";
- $("sesionInfo").textContent=sesion?("Hola, "+sesion.nombre+" · "+sesion.rol):"";}
+ $("sesionInfo").textContent=sesion?("Hola, "+sesion.nombre+" · "+({cliente:"Cliente",comercio:"Comercio",profesional:"Profesional"}[sesion.rol]||sesion.rol)):"";}
 async function buscar(){try{let d=await api("/api/buscar?q="+encodeURIComponent($("q").value)+"&ciudad="+encodeURIComponent($("ciudad").value));
  let r=d.resultados||d||[];if(!r.length){$("resultados").innerHTML='<div class="card">Todavía no hay resultados para esa búsqueda. Probá con otra palabra o ciudad.</div>';return;}
  $("resultados").innerHTML=r.map(x=>'<div class="card"><h3>'+(x.nombre||x.comercio||"")+'</h3><p>'+(x.rubro||(x.oficios||[]).join(", ")||"")+' '+(x.ciudad||"")+'</p>'+(x.whatsapp?'<a href="https://wa.me/'+x.whatsapp.replace(/\D/g,"")+'?text='+encodeURIComponent("Hola, te encontré en NODO Argentina.")+'" target="_blank"><button>Contactar por WhatsApp</button></a>':"")+'</div>').join("");
@@ -334,7 +340,7 @@ async function verTurnos(){try{let d=await api("/api/turnos");let r=d.turnos||d|
 function verImagenPub(){let a=$("pubArchivo").files[0];if(!a)return;
  let r=new FileReader();r.onload=e=>{window.pubImgData=e.target.result;
   $("pubVista").src=e.target.result;$("pubVista").style.display="block";$("btnQuitarImg").style.display="inline-block";};r.readAsDataURL(a);}
-function quitarImagenPub(){$("pubArchivo").value="";window.pubImgData=null;$("pubVista").removeAttribute("src");$("pubVista").style.display="none";$("btnQuitarImg").style.display="none";}
+function verLogoPub(){let a=$("pubLogo").files[0];if(!a)return;let r=new FileReader();r.onload=e=>{window.pubLogoData=e.target.result;$("pubLogoVista").src=e.target.result;$("pubLogoVista").style.display="block";$("btnQuitarLogo").style.display="inline-block";};r.readAsDataURL(a);} function quitarLogoPub(){$("pubLogo").value="";window.pubLogoData=null;$("pubLogoVista").removeAttribute("src");$("pubLogoVista").style.display="none";$("btnQuitarLogo").style.display="none";} function quitarImagenPub(){$("pubArchivo").value="";window.pubImgData=null;$("pubVista").removeAttribute("src");$("pubVista").style.display="none";$("btnQuitarImg").style.display="none";}
 async function presupuestoEnVivo(){let dias=Number($("pubDias").value),per=Number($("pubPersonas").value);
  let local=Math.round(4100*dias*(per/1000)*1.25);
  $("pubPrecio").innerHTML="Presupuesto final: <b>"+pesos(local)+"</b> por "+dias+" día(s), alcance "+per.toLocaleString("es-AR")+" personas. Sale en Google, Meta y WhatsApp.";
@@ -347,7 +353,7 @@ async function presupuestoPub(){try{if(!$("pubComercio").value||!$("pubTitulo").
  }catch(e){$("pubPrecio").innerHTML='<div class="msg err">'+e.message+"</div>";}}
 async function crearPub(){try{let f=new FormData();f.append("usuario_id",sesion?sesion.id:"invitado");f.append("titulo",$("pubTitulo").value);
  f.append("descripcion",$("pubComercio").value+" · "+$("pubDesc").value);f.append("whatsapp_comercio",$("pubWa").value);
- f.append("dias",$("pubDias").value);f.append("personas",$("pubPersonas").value);f.append("codigo_referido","");let arch=$("pubArchivo").files[0];if(arch)f.append("archivo",arch);if(window.pubImgData)f.append("miniatura",await miniaturaPub());
+ f.append("dias",$("pubDias").value);f.append("personas",$("pubPersonas").value);f.append("codigo_referido","");let arch=$("pubArchivo").files[0];if(arch)f.append("archivo",arch);let logo=$("pubLogo").files[0];if(logo)f.append("logo",logo);if(window.pubImgData)f.append("miniatura",await miniaturaPub());
  let d=await api("/api/publicidad",{method:"POST",body:f});pubActual=d.publicidad||d;localStorage.setItem("nodo_pub",JSON.stringify(pubActual));
  $("pubPaso2").style.display="block";generarDisenos();
  listaPub();
@@ -379,7 +385,7 @@ function dibujarDiseno(n,img){
  let comercio=$("pubComercio").value||"Tu comercio",titulo=$("pubTitulo").value||"",desc=$("pubDesc").value||"",wa=$("pubWa").value||"";
  function foto(y,h){if(!img)return;let e=Math.max(1080/img.width,h/img.height),w=img.width*e,hh=img.height*e;
   x.save();x.beginPath();x.rect(0,y,1080,h);x.clip();x.drawImage(img,(1080-w)/2,y+(h-hh)/2,w,hh);x.restore();}
- function marca(){x.textAlign="right";x.fillStyle="rgba(11,95,165,.92)";x.font="bold 34px Arial";x.fillText("NODO",1032,1306);
+ function marca(){if(window.pubLogoImg){let e=Math.min(220/window.pubLogoImg.width,150/window.pubLogoImg.height);x.save();x.fillStyle="rgba(255,255,255,.92)";x.beginPath();x.roundRect(36,36,window.pubLogoImg.width*e+24,window.pubLogoImg.height*e+24,18);x.fill();x.drawImage(window.pubLogoImg,48,48,window.pubLogoImg.width*e,window.pubLogoImg.height*e);x.restore();} x.textAlign="right";x.fillStyle="rgba(11,95,165,.92)";x.font="bold 34px Arial";x.fillText("NODO",1032,1306);
   x.fillStyle="rgba(56,163,209,.95)";x.font="bold 19px Arial";x.fillText("A R G E N T I N A",1032,1332);x.textAlign="left";}
  function texto(txt,y,max,alto){let ps=txt.split(" "),ln="",yy=y;
   for(let pa of ps){if(x.measureText(ln+pa).width>max&&ln){x.fillText(ln,48,yy);yy+=alto;ln="";}ln+=pa+" ";}
@@ -401,7 +407,7 @@ function dibujarDiseno(n,img){
  marca();return c;}
 function generarDisenos(aviso){let cont=$("pubDiseno");
  cont.innerHTML='<p><b>'+(aviso||"Generando tus diseños…")+'</b></p><p>Armando 3 opciones con tu imagen y tu promo. Tu marca es la protagonista; NODO va chico abajo a la derecha.</p>';
- let img=new Image();let hacer=()=>{setTimeout(()=>{
+ let img=new Image();let hacer=()=>{if(window.pubLogoData&&!window.pubLogoImg){let lg=new Image();lg.onload=()=>{window.pubLogoImg=lg;hacer();};lg.onerror=()=>hacer();lg.src=window.pubLogoData;return;}setTimeout(()=>{
   let nombres=["Opción 1 · Clásica","Opción 2 · Foto de fondo","Opción 3 · Título grande"];
   cont.innerHTML="<p><b>Elegí el diseño que más te guste:</b></p>"+nombres.map((nom,i)=>{
    let cv=dibujarDiseno(i,window.pubImgData?img:null);
@@ -487,12 +493,16 @@ function calcularDescuento(){let c=Number($("calcCompra").value),p=Number($("cal
  msg("calcMsg","Descuento: "+pesos(c*p/100)+" · Total a pagar: "+pesos(c-c*p/100));}
 function pagosMes(){let v=ventas();$("pagosMes").innerHTML=v.length?v.map(x=>"<p>"+x.concepto+": "+x.estado+" · "+pesos(x.monto)+"</p>").join(""):"<p>Todavía no hay pagos registrados este mes.</p>";}
 function codigoQR(){if(sesion&&sesion.codigo_qr)return sesion.codigo_qr;let n=(sesion&&sesion.comercio)||(sesion&&sesion.nombre)||"NODO";let s=0;for(let c of n)s+=c.charCodeAt(0);return String(100000+(s*7919)%900000);}
+function tarjetaCuenta(){let roles={cliente:"Cliente",comercio:"Comercio",profesional:"Profesional"};
+let estado=sesion.estado_pago==="pagado"?"Suscripción activa":"Suscripción pendiente de pago";
+let vence=sesion.fecha_vencimiento?(" · Vence el "+sesion.fecha_vencimiento):"";
+return '<div class="card"><h3>Mi cuenta · '+roles[sesion.rol]+'</h3><p><b>'+sesion.nombre+'</b>'+(sesion.rubro?" · "+sesion.rubro:"")+'</p><p>Plan '+roles[sesion.rol]+': <b>'+pesos(PLANES[sesion.rol]||0)+'/mes</b> · '+estado+vence+'</p><p>'+(sesion.whatsapp?"WhatsApp: "+sesion.whatsapp+" ":"")+(sesion.correo?"· "+sesion.correo:"")+'</p></div>';}
 function gestion(){let g=$("gestionContenido");
  if(!sesion){g.innerHTML='<div class="card"><h3>Tu gestión</h3><p>Ingresá con tu rol para ver tu panel, o registrate si todavía no tenés cuenta.</p><button onclick="ver(\'ingreso\')">Ingresar</button> <button onclick="ver(\'registro\')">Registrarse</button></div>';return;}
- if(sesion.rol==="cliente")g.innerHTML='<div class="card"><h3>Mi panel cliente</h3><p>Hola, '+sesion.nombre+'. Tu billetera de descuentos, tus promos y tu suscripción.</p><label>Código de 6 dígitos del QR del comercio</label><input id="qrCodigo" placeholder="Ej: 123456"><label>Compra $</label><input id="qrCompra" type="number"><label>Descuento % del día</label><input id="qrPct" type="number" value="10"><button onclick="activarDescuento()">Activar descuento</button><div id="qrMsg"></div><div id="billeteraPanel"></div><button onclick="ver(\'servicios\')">Ver promos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
- else if(sesion.rol==="comercio")g.innerHTML='<div class="card"><h3>Mi Comercio</h3><p>Hola, '+sesion.nombre+'. Tu caja, tu promo, tu QR y tus clientes.</p><h4>Tu QR NODO</h4><p>Tu QR es único para tu comercio. Imprimilo y pegalo en caja: el cliente lo escanea y el descuento queda en su billetera.</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=NODO-'+codigoQR()+'" alt="QR único de tu comercio" style="display:block;margin:10px 0"><p>Código debajo del QR: <b style="font-size:28px">'+codigoQR()+'</b></p><button onclick="descargarQR()">Descargar código</button><p></p><button onclick="ver(\'cobros\')">Ir a mi caja</button> <button onclick="ver(\'servicios\')">Publicar promo</button> <button onclick="ver(\'publicidad\')">Publicidad</button></div>';
- else if(sesion.rol==="profesional")g.innerHTML='<div class="card"><h3>Mi panel profesional</h3><p>Hola, '+sesion.nombre+'. Tus horarios y tus turnos.</p><button onclick="ver(\'profesionales\')">Mis horarios y turnos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
- else g.innerHTML='<div class="card"><h3>Mi panel de referidos</h3><p>Hola, '+sesion.nombre+'. Cobrás el 10% sobre lo efectivamente pagado por tus cuentas, mientras sigan activas.</p><button onclick="ver(\'referidos\')">Ver referidos</button></div>';
+ if(sesion.rol==="cliente")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi panel cliente</h3><p>Hola, '+sesion.nombre+'. Tu billetera de descuentos, tus promos y tu suscripción.</p><label>Código de 6 dígitos del QR del comercio</label><input id="qrCodigo" placeholder="Ej: 123456"><label>Compra $</label><input id="qrCompra" type="number"><label>Descuento % del día</label><input id="qrPct" type="number" value="10"><button onclick="activarDescuento()">Activar descuento</button><div id="qrMsg"></div><div id="billeteraPanel"></div><button onclick="ver(\'servicios\')">Ver promos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
+ else if(sesion.rol==="comercio")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi Comercio</h3><p>Hola, '+sesion.nombre+'. Tu caja, tu promo, tu QR y tus clientes.</p><h4>Tu QR NODO</h4><p>Tu QR es único para tu comercio. Imprimilo y pegalo en caja: el cliente lo escanea y el descuento queda en su billetera.</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=NODO-'+codigoQR()+'" alt="QR único de tu comercio" style="display:block;margin:10px 0"><p>Código debajo del QR: <b style="font-size:28px">'+codigoQR()+'</b></p><button onclick="descargarQR()">Descargar código</button><p></p><button onclick="ver(\'cobros\')">Ir a mi caja</button> <button onclick="ver(\'servicios\')">Publicar promo</button> <button onclick="ver(\'publicidad\')">Publicidad</button></div>';
+ else if(sesion.rol==="profesional")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi panel profesional</h3><p>Hola, '+sesion.nombre+'. Tus horarios y tus turnos.</p><button onclick="ver(\'profesionales\')">Mis horarios y turnos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
+ else g.innerHTML='<div class="card"><h3>Mi panel de referidos</h3><p>Hola, '+sesion.nombre+'. Cobrás el 50% del primer pago de tus referidos directos y el 10% mensual desde el segundo mes, mientras sigan activos y pagando.</p><button onclick="ver(\'referidos\')">Ver referidos</button></div>';
  billetera();}
 function activarDescuento(){let c=Number($("qrCompra").value),p=Number($("qrPct").value);
  if($("qrCodigo").value.length!==6){msg("qrMsg","Ingresá el código de 6 dígitos del QR del comercio.",1);return;}
@@ -505,7 +515,7 @@ function billetera(){let el=$("billetera");if(!el)return;let b=JSON.parse(localS
 function descargarQR(){let a=document.createElement("a");a.href="data:text/plain;charset=utf-8,"+encodeURIComponent("NODO Argentina\nCódigo QR de tu comercio: "+codigoQR()+"\nMostralo en caja.");a.download="QR-NODO.txt";a.click();}
 async function entrarAdmin(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value}});
  $("adminDatos").innerHTML=Object.keys(d).map(k=>"<div class='card'><h4>"+k+"</h4><p>"+(Array.isArray(d[k])?d[k].length+" registro(s)":JSON.stringify(d[k]))+"</p></div>").join("");
- msg("adminMsg","Acceso de administrador activado. Ves todo el sistema.");
+ msg("adminMsg","Acceso activado.");
  }catch(e){msg("adminMsg",e.message,1);}}
 
 async function historialBilletera(){let b=JSON.parse(localStorage.getItem("nodo_billetera")||"[]");
@@ -541,5 +551,12 @@ $("cobroMes").textContent="Mes en curso: "+new Date().toLocaleDateString("es-AR"
 pintarSesion();cambioRol();cargarPromos();
 
 
+async function restablecerClave(){try{if($("recClave").value.length<6)throw new Error("Tu clave debe tener al menos 6 caracteres.");
+if($("recClave").value!==$("recClave2").value)throw new Error("Las claves no coinciden. Revisalas.");
+let token=new URLSearchParams(location.search).get("recupero")||"";
+let d=await post("/api/restablecer-clave",{token:token,clave:$("recClave").value});
+msg("recMsg",d.mensaje||"Clave actualizada. Ya podés iniciar sesión.");$("recuperoBox").style.display="none";
+history.replaceState(null,"",location.pathname);}catch(e){msg("recMsg",e.message,1);}}
+if(new URLSearchParams(location.search).get("recupero")){ver("ingreso");$("recuperoBox").style.display="block";}
 </script>
 </body></html>
