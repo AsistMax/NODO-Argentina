@@ -32,6 +32,8 @@ img,video{max-width:100%}
 @media(max-width:640px){nav{grid-template-columns:repeat(4,1fr)}.acciones{grid-template-columns:1fr 1fr}}
 .menu-servicios{position:relative;display:inline-block}.solapa{display:none;position:absolute;left:0;top:110%;background:#fff;border:2px solid #bfe0f5;border-radius:14px;padding:8px;z-index:50;min-width:250px;box-shadow:0 10px 30px rgba(11,79,130,.18)}.solapa.abierta{display:block}.solapa button{display:block;width:100%;text-align:left;margin:4px 0}.ojo{background:#e8f4fc;color:#0b4f82;padding:8px 12px}.fila-superior{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.acceso-superior{display:flex;gap:8px;flex:0 0 auto}.btn-iniciar{background:#0b4f82;color:#fff;font-weight:700}.btn-iniciar:hover{background:#1479c9;color:#fff}
 nav button:hover,.solapa button:hover{background:#bfe0f5;color:#073a5e;box-shadow:inset 0 0 0 2px #1479c9}
+.accion:hover,.ojo:hover{background:#e8f4fc;color:#073a5e;box-shadow:inset 0 0 0 2px #1479c9}
+.accion:hover b{color:#073a5e}.accion:hover span{color:#234}
 button:focus-visible,a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
 button:disabled{opacity:.55;cursor:wait}
 .acceso-nodo{font-size:13px;color:#789;margin-top:22px}.acceso-nodo summary{cursor:pointer}</style></head><body>
@@ -192,7 +194,9 @@ button:disabled{opacity:.55;cursor:wait}
 <label>Compra $</label><input id="bilCompra" type="number">
 <label>Descuento % de hoy</label><input id="bilPct" type="number" value="10">
 <button onclick="guardarDescuento()">Guardar mi descuento</button><div id="bilMsg"></div></div>
-<div class="card"><h3>Tu ahorro</h3><div id="bilHistorial"></div></div></section>
+<div class="card"><h3>Tu ahorro</h3><div id="bilHistorial"></div></div>
+<div class="card"><h3>Tus comisiones de referidos</h3><div id="bilComisiones"><p>Acá ves lo acumulado en el programa de referidos: 50% del primer pago de tus referidos directos y 10% mensual desde el segundo mes, mientras sigan activos y pagando.</p></div>
+<p><button onclick="ver('referidos')">Generar ingresos</button> <button onclick="invitarWhatsApp()">Invitar por WhatsApp</button></p></div></section>
 <section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><p>Desde acá manejás tu cuenta. Elegí qué querés hacer:</p>
 <div class="acciones">
 <button class="accion" onclick="ver('servicios')"><b>Servicios y promos</b><span>Publicá la promo del día y buscá comercios.</span></button>
@@ -276,7 +280,7 @@ let sesion=JSON.parse(localStorage.getItem("nodo_sesion")||"null");
 let pubActual=JSON.parse(localStorage.getItem("nodo_pub")||"null");
 let profesionales=[];
 function irServicio(id){document.getElementById("solapaServicios").classList.remove("abierta");ver(id);} function verClave(id,btn){let i=$(id);i.type=i.type==="password"?"text":"password";btn.textContent=i.type==="password"?"👁 Ver":"🙈 Ocultar";} function limpiarClaves(){["ingUsuario","ingClave","regClave","regClave2","adminClave","recClave","recClave2"].forEach(id=>{let e=$(id);if(e){e.value="";e.type="password";}});} function ver(id){if(id==="ingreso"||id==="registro")limpiarClaves();document.querySelectorAll("section").forEach(s=>s.classList.remove("activa"));$(id).classList.add("activa");window.scrollTo(0,0);
- if(id==="gestion")gestion(); if(id==="billetera")historialBilletera(); if(id==="cobros"){cargarCaja();} if(id==="referidos")panelReferidos();
+ if(id==="gestion")gestion(); if(id==="billetera"){historialBilletera();comisionesBilletera();} if(id==="cobros"){cargarCaja();} if(id==="referidos")panelReferidos();
  if(id==="profesionales"){cargarProfesionales();verTurnos();} if(id==="publicidad"){listaPub();presupuestoEnVivo();}}
 function msg(id,t,err){$(id).innerHTML='<div class="msg'+(err?' err':'')+'">'+t+'</div>';}
 async function api(url,op){let r=await fetch(url,op);let d=await r.json().catch(()=>({}));if(!r.ok){let det=typeof d.detail==="string"?d.detail:"";throw new Error(det&&det.length<140&&!/permission|code|grant|supabase/i.test(det)?det:"No pudimos completar la acción. Intentá de nuevo en un momento.");}return d;}
@@ -465,14 +469,24 @@ async function corregirPubId(id){let c=prompt("¿Qué querés cambiar?");if(!c)r
  try{await post("/api/publicidad/"+id+"/corregir",{correccion:c});listaPub();}catch(e){alert(e.message);}}
 async function participarReferidos(){try{if(!$("refAcepto").checked)throw new Error("Para participar, aceptá los términos de referidos.");
  if(!$("refAlias").value||!$("refTitular").value||!$("refCuil").value)throw new Error("Completá alias, titular y CUIT/CUIL para cobrar.");
- let d=await post("/api/referidos/participar",{nombre:$("refNombre").value,whatsapp:$("refWa").value,alias:$("refAlias").value,titular:$("refTitular").value,cuil:$("refCuil").value});
+ let d=await post("/api/referidos/participar",{usuario_id:sesion?sesion.id:"",nombre:$("refNombre").value,whatsapp:$("refWa").value,alias:$("refAlias").value,titular:$("refTitular").value,cuil:$("refCuil").value});
  let ref={codigo:d.codigo||(d.referido&&d.referido.codigo),nombre:$("refNombre").value,alias:$("refAlias").value};
  localStorage.setItem("nodo_referido",JSON.stringify(ref));panelReferidos();
  }catch(e){msg("refMsg",e.message,1);}}
+async function comisionesBilletera(){let el=$("bilComisiones");let ref=JSON.parse(localStorage.getItem("nodo_referido")||"null");
+let sinDatos="<p>Acá ves lo acumulado en el programa de referidos: 50% del primer pago de tus referidos directos y 10% mensual desde el segundo mes, mientras sigan activos y pagando.</p>"+(ref?"<p>Tu código: <b>"+ref.codigo+"</b>. Cuando tus invitados paguen, tus comisiones aparecen acá y se pagan en el cierre diario, una sola transferencia por día dentro de las 24 hs.</p>":"<p>Todavía no tenés tu código. Crealo en Generar ingresos y empezá a acumular.</p>");
+if(!sesion){if(el)el.innerHTML=sinDatos+"<p>Ingresá con tu cuenta para ver tus comisiones.</p>";return;}
+try{let d=await api("/api/billetera/"+encodeURIComponent(sesion.id));let coms=d.comisiones||[];
+let html="<p>Acumulado en referidos: <b style='font-size:24px;color:#0b5fa5'>"+pesos(d.comisiones_total||0)+"</b></p>"
++"<p>Este mes: <b>"+pesos(d.comisiones_mes||0)+"</b> · Pendiente de cobro: <b>"+pesos(d.pendiente_cobro||0)+"</b> · Ya cobrado: <b>"+pesos(d.cobrado||0)+"</b></p>"
++"<p>Referidos activos que pagaron: <b>"+(d.referidos_activos||0)+"</b>"+(d.codigo_referido?" · Tu código: <b>"+d.codigo_referido+"</b>":"")+"</p>";
+html+=coms.length?coms.map(x=>"<p>"+(x.fecha||"")+" · "+(String(x.tipo||"").includes("50")?"Primer pago 50%":"Cartera activa 10%")+" · <b>"+pesos(x.monto)+"</b> · "+(x.estado==="pendiente"?"Pendiente de cobro":"Cobrada")+"</p>").join(""):"<p>Todavía no tenés comisiones. Cuando un referido tuyo pague su suscripción, la comisión se suma acá.</p>";
+if(el)el.innerHTML=html;let rh=$("refHistorial");if(rh)rh.innerHTML=html;
+}catch(e){if(el)el.innerHTML=sinDatos;}}
 function panelReferidos(){let ref=JSON.parse(localStorage.getItem("nodo_referido")||"null");if(!ref)return;
  $("refPanel").style.display="block";
  $("refDatos").innerHTML="<p>Tu código: <b>"+ref.codigo+"</b></p><p>Quien se registre debe escribir tu código en “Código de referido”. Alias para cobrar: "+ref.alias+"</p>";
- $("refHistorial").innerHTML="<p>Tus referidos activos y cierres diarios aparecen acá cuando tus invitados paguen su suscripción.</p>";}
+ comisionesBilletera();}
 function invitarWhatsApp(){let ref=JSON.parse(localStorage.getItem("nodo_referido")||"null");if(!ref)return;
  window.open("https://wa.me/?text="+encodeURIComponent("Sumate a NODO Argentina con mi código "+ref.codigo+" y ahorrá en comercios de tu barrio."),"_blank");}
 function copiarCodigo(){let ref=JSON.parse(localStorage.getItem("nodo_referido")||"null");if(ref)navigator.clipboard.writeText(ref.codigo);}

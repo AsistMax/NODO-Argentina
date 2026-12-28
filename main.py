@@ -275,13 +275,10 @@ async def webhook_mp(request:Request):
     estado="notificado"; monto=0; usuario_id=""
     if MP_ACCESS_TOKEN:
         async with httpx.AsyncClient(timeout=20) as c:
-            r=await c.get(f"https://api.mercadopago.com/v1/payments/{pago_id}",
-            headers={"Authorization":f"Bearer {MP_ACCESS_TOKEN}"})
+            r=await c.get(f"https://api.mercadopago.com/v1/payments/{pago_id}",headers={"Authorization":f"Bearer {MP_ACCESS_TOKEN}"})
         if r.status_code<400:
-            p=r.json(); estado=p.get("status","notificado")
-            monto=float(p.get("transaction_amount") or 0); usuario_id=str(p.get("external_reference") or "")
-    await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"usuario_id":usuario_id,
-    "monto":monto,"datos":datos,"estado":estado,"created_at":now()})
+            p=r.json(); estado=p.get("status","notificado"); monto=float(p.get("transaction_amount") or 0); usuario_id=str(p.get("external_reference") or "")
+    await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"usuario_id":usuario_id,"monto":monto,"datos":datos,"estado":estado,"created_at":now()})
     if estado=="approved" and usuario_id:
         vence=(date.today()+timedelta(days=30)).isoformat()
         await sb("PATCH","usuarios",{"estado_pago":"pagado","fecha_vencimiento":vence,"activo":True},f"?id=eq.{usuario_id}")
@@ -354,14 +351,22 @@ async def billetera(usuario_id:str):
     coms=await listar("comisiones",f"?select=*&beneficiario_id=eq.{usuario_id}&order=created_at.desc&limit=500")
     refs=await listar("referidos",f"?select=*&usuario_id=eq.{usuario_id}&limit=10")
     ahorro=sum(float(x.get("monto",0) or 0)*float(x.get("porcentaje",0) or 0)/100 for x in desc)
-    return {"ahorro_total":round(ahorro,2),"descuentos":desc,"referidos":refs,
-    "comisiones":coms,"pendiente_cobro":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")=="pendiente"),2),
+    codigo=refs[0].get("codigo","") if refs else ""
+    activos=0
+    if codigo:
+        invitados=await listar("usuarios",f"?select=id,estado_pago&codigo_referido_usado=eq.{codigo}&limit=1000")
+        activos=sum(1 for x in invitados if x.get("estado_pago")=="pagado")
+    mes=date.today().isoformat()[:7]
+    return {"ahorro_total":round(ahorro,2),"descuentos":desc,"referidos":refs,"codigo_referido":codigo,
+    "referidos_activos":activos,"comisiones":coms,
+    "comisiones_total":round(sum(float(x.get("monto",0) or 0) for x in coms),2),
+    "comisiones_mes":round(sum(float(x.get("monto",0) or 0) for x in coms if str(x.get("fecha") or x.get("created_at") or "")[:7]==mes),2),
+    "pendiente_cobro":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")=="pendiente"),2),
     "cobrado":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")!="pendiente"),2)}
 
 class VentaCaja(BaseModel): usuario_id:str; fecha:str=""; concepto:str="Venta"; monto:float; medio:str="Efectivo"; estado:str="Pagado"
 @app.post("/api/caja")
-async def guardar_venta_caja(d:VentaCaja):
-    return await insertar("ventas_caja",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+async def guardar_venta_caja(d:VentaCaja): return await insertar("ventas_caja",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
 @app.get("/api/caja")
 async def ver_caja(usuario_id:str=""):
     q=f"?select=*&usuario_id=eq.{usuario_id}&order=created_at.desc&limit=500" if usuario_id else "?select=*&order=created_at.desc&limit=500"
@@ -373,17 +378,14 @@ async def recuperar_clave(d:Recupero):
         rows=await listar("usuarios",f"?select=*&usuario=eq.{d.usuario}&limit=1")
         if rows and rows[0].get("correo") and SMTP_CORREO and SMTP_PASSWORD:
             token=secrets.token_urlsafe(32)
-            await sb("PATCH","usuarios",{"recupero_token":hashlib.sha256(token.encode()).hexdigest(),
-            "recupero_vence":(datetime.now(timezone.utc)+timedelta(hours=2)).isoformat()},f"?id=eq.{rows[0]['id']}")
+            await sb("PATCH","usuarios",{"recupero_token":hashlib.sha256(token.encode()).hexdigest(),"recupero_vence":(datetime.now(timezone.utc)+timedelta(hours=2)).isoformat()},f"?id=eq.{rows[0]['id']}")
             link=f"{BASE_URL}/?recupero={token}" if BASE_URL else token
             import smtplib; from email.message import EmailMessage
-            msg=EmailMessage(); msg["Subject"]="NODO Argentina: restablece tu clave"
-            msg["From"]=SMTP_CORREO; msg["To"]=rows[0]["correo"]
+            msg=EmailMessage(); msg["Subject"]="NODO Argentina: restablece tu clave"; msg["From"]=SMTP_CORREO; msg["To"]=rows[0]["correo"]
             msg.set_content(f"Hola {rows[0].get('nombre','')}. Para crear una clave nueva entra a: {link}\nEl enlace vence en 2 horas. Si no lo pediste, ignora este correo.")
             with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=20) as smtp:
                 smtp.login(SMTP_CORREO,SMTP_PASSWORD); smtp.send_message(msg)
-    except Exception:
-        pass
+    except Exception: pass
     return {"ok":True,"mensaje":"Si tu usuario existe, te enviamos el recupero a tu correo registrado."}
 class Restablecer(BaseModel): token:str; clave:str
 @app.post("/api/restablecer-clave")
@@ -393,8 +395,7 @@ async def restablecer_clave(d:Restablecer):
     rows=await listar("usuarios",f"?select=*&recupero_token=eq.{h}&limit=1")
     if not rows: raise HTTPException(400,"El enlace no es valido o ya vencio. Pedi uno nuevo.")
     vence=rows[0].get("recupero_vence") or ""
-    if vence and vence<datetime.now(timezone.utc).isoformat():
-        raise HTTPException(400,"El enlace vencio. Pedi uno nuevo.")
+    if vence and vence<datetime.now(timezone.utc).isoformat(): raise HTTPException(400,"El enlace vencio. Pedi uno nuevo.")
     salt,clave_hash=hash_clave(d.clave)
     await sb("PATCH","usuarios",{"clave_hash":clave_hash,"clave_salt":salt,"recupero_token":None,"recupero_vence":None},f"?id=eq.{rows[0]['id']}")
     return {"ok":True,"mensaje":"Clave actualizada. Ya podes iniciar sesion."}
