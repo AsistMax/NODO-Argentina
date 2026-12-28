@@ -10,7 +10,8 @@ Variables Canva futuras en Render: CANVA_CLIENT_ID, CANVA_CLIENT_SECRET,
 CANVA_REDIRECT_URI, CANVA_BRAND_TEMPLATE_ID
 """
 import os, uuid, hashlib, hmac, secrets, math
-from datetime import datetime, date, timezone
+from datetime import datetime, date, timezone, timedelta
+import re as _re
 from typing import Optional, List, Dict, Any
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request, HTTPException, Header, UploadFile, File, Form
@@ -94,13 +95,18 @@ class Registro(BaseModel):
 async def registro(d:Registro):
     if d.rol not in PLANES: raise HTTPException(400,"Elegi cliente, comercio o profesional")
     if len(d.clave)<6: raise HTTPException(400,"La clave debe tener al menos 6 caracteres")
-    existentes=await listar("usuarios",f"?select=id&usuario=eq.{d.usuario}&limit=1")
-    if existentes: raise HTTPException(400,"Ese usuario ya existe")
+    if d.correo and not _re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$",d.correo): raise HTTPException(400,"Revisa tu correo")
+    tel=_re.sub(r"\D","",d.whatsapp or "")
+    if d.whatsapp and not (8<=len(tel)<=15): raise HTTPException(400,"Revisa tu WhatsApp")
+    for campo,valor in [("usuario",d.usuario),("correo",d.correo),("whatsapp",d.whatsapp)]:
+        if valor and await listar("usuarios",f"?select=id&{campo}=eq.{valor}&limit=1"):
+            raise HTTPException(400,"Ya tenes una cuenta con ese dato. Ingresa con tu usuario.")
     salt,h=hash_clave(d.clave)
     oficios=list(d.oficios)+([d.otro_oficio] if d.otro_oficio else [])
     payload={"id":str(uuid.uuid4()),"nombre":d.nombre,"usuario":d.usuario,"clave_hash":h,"clave_salt":salt,
     "whatsapp":d.whatsapp,"correo":d.correo,"rol":d.rol,"rubro":d.rubro,"oficios":oficios,
-    "codigo_referido_usado":d.codigo_referido,"codigo_qr":str(secrets.randbelow(900000)+100000) if d.rol=="comercio" else "","activo":True,"created_at":now()}
+    "codigo_referido_usado":d.codigo_referido,"codigo_qr":str(secrets.randbelow(900000)+100000) if d.rol=="comercio" else "",
+    "plan":d.rol,"estado_pago":"pendiente","fecha_vencimiento":None,"activo":True,"created_at":now()}
     r=await insertar("usuarios",payload)
     if d.rol=="profesional":
         await insertar("profesionales",{"id":payload["id"],"nombre":d.nombre,"whatsapp":d.whatsapp,"oficios":oficios,"activo":True,"created_at":now()})
@@ -138,7 +144,10 @@ async def ver_profesionales(): return await listar("profesionales")
 
 class Turno(BaseModel): profesional_id:str; cliente_nombre:str; whatsapp:str=""; fecha:str; horario:str
 @app.post("/api/turnos")
-async def crear_turno(d:Turno): return await insertar("turnos",{**d.dict(),"id":str(uuid.uuid4()),"estado":"reservado","created_at":now()})
+async def crear_turno(d:Turno):
+    ocupados=await listar("turnos",f"?select=id&profesional_id=eq.{d.profesional_id}&fecha=eq.{d.fecha}&horario=eq.{d.horario}&estado=eq.reservado&limit=1")
+    if ocupados: raise HTTPException(400,"Ese horario ya esta ocupado, elegi otro")
+    return await insertar("turnos",{**d.dict(),"id":str(uuid.uuid4()),"estado":"reservado","created_at":now()})
 @app.get("/api/turnos")
 async def ver_turnos(): return await listar("turnos")
 
@@ -157,7 +166,7 @@ async def publicidad_precio(dias:int=1,personas:int=1000):
     return {"precio_final":p["precio_final"],"dias":dias,"personas":personas,"donde_sale":["Google","Meta","WhatsApp"]}
 @app.post("/api/publicidad")
 async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descripcion:str=Form(""),
-    whatsapp_comercio:str=Form(...),dias:int=Form(1),personas:int=Form(1000),codigo_referido:str=Form(""),
+    whatsapp_comercio:str=Form(...),dias:int=Form(1),personas:int=Form(1000),codigo_referido:str=Form(""),miniatura:str=Form(""),
     archivo:Optional[UploadFile]=File(None)):
     p=precio_publicidad(dias,personas); nombre_archivo=""
     if archivo and archivo.filename:
@@ -168,7 +177,7 @@ async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descrip
     payload={"id":str(uuid.uuid4()),"usuario_id":usuario_id,"titulo":titulo,"descripcion":descripcion,
     "whatsapp_comercio":whatsapp_comercio,"dias":dias,"personas":personas,"precio_final":p["precio_final"],
     "costo_interno":p["costo_interno"],"comision_referido":p["comision_referido"],"ganancia_nodo":p["ganancia_nodo"],
-    "codigo_referido":codigo_referido,"archivo":nombre_archivo,
+    "codigo_referido":codigo_referido,"archivo":miniatura[:200000] if miniatura.startswith("data:image") else nombre_archivo,
     "estado":"pendiente_diseno" if not CANVA_ACTIVO else "en_diseno_canva","created_at":now()}
     return await insertar("publicidad",payload)
 @app.get("/api/publicidad")
@@ -178,10 +187,9 @@ async def ver_publicidad(usuario_id:str=""):
 @app.post("/api/publicidad/{pub_id}/aprobar")
 async def aprobar_publicidad(pub_id:str):
     return await sb("PATCH","publicidad",{"estado":"aprobada_por_cliente"},f"?id=eq.{pub_id}")
-class Correccion(BaseModel): correccion:str=""
 @app.post("/api/publicidad/{pub_id}/corregir")
-async def corregir_publicidad(pub_id:str,d:Correccion):
-    return await sb("PATCH","publicidad",{"estado":"correccion_pedida","comentario":d.correccion},f"?id=eq.{pub_id}")
+async def corregir_publicidad(pub_id:str,d:dict):
+    return await sb("PATCH","publicidad",{"estado":"correccion_pedida","comentario":d.get("correccion","")},f"?id=eq.{pub_id}")
 @app.get("/api/canva/estado")
 async def canva_estado(): return {"configurado":CANVA_ACTIVO,"mensaje":"Canva activo" if CANVA_ACTIVO else "Diseno en preparacion"}
 
@@ -190,7 +198,7 @@ class Referido(BaseModel): usuario_id:str; alias_cobro:str; titular:str; cuit:st
 @app.post("/api/referidos/participar")
 async def participar(d:Referido):
     if not d.acepta: raise HTTPException(400,"Acepta las condiciones del programa")
-    if not d.alias_cobro: raise HTTPException(400,"Completa tu alias para cobrar")
+    if not d.alias_cobro or not d.titular or len(_re.sub(r"\D","",d.cuit)) not in (11,): raise HTTPException(400,"Completa alias, titular y CUIT/CUIL de 11 digitos")
     codigo="NODO-"+secrets.token_hex(3).upper()
     await insertar("referidos",{"id":str(uuid.uuid4()),"usuario_id":d.usuario_id,"codigo":codigo,
     "alias_cobro":d.alias_cobro,"titular":d.titular,"cuit":d.cuit,"activo":True,"created_at":now()})
@@ -228,14 +236,17 @@ async def crear_preferencia(d:Pago):
 @app.post("/webhook/mercadopago")
 async def webhook_mp(request:Request):
     datos=await request.json()
-    await insertar("pagos",{"id":str(uuid.uuid4()),"datos":datos,"estado":"notificado","created_at":now()})
+    pago_id=str((datos.get("data") or {}).get("id") or datos.get("id") or "")
+    if pago_id and await listar("pagos",f"?select=id&pago_mp_id=eq.{pago_id}&limit=1"):
+        return {"ok":True,"duplicado":True}
+    await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"datos":datos,"estado":"notificado","created_at":now()})
     return {"ok":True}
 
 # Admin: clave unica, acceso a todo. Si ADMIN_KEY falta, nadie entra.
 @app.get("/api/admin/todo")
 async def admin_todo(x_admin_key:Optional[str]=Header(None)):
     exigir_admin(x_admin_key)
-    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos"]
+    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos","comisiones","rendiciones","comprobantes"]
     salida={}
     for t in tablas:
         try: salida[t]=await listar(t,"?select=*&limit=200")
@@ -254,17 +265,51 @@ async def whatsapp_recibir(request:Request):
     # Consultas sobre NODO. La respuesta automatica se capacita despues; no se anuncia al publico.
     return {"ok":True}
 
+# ---------- Etapa definitiva: efectivo, rendiciones, billetera, comisiones ----------
+async def comprobante(usuario_id,tipo,monto,detalle):
+    c={"id":str(uuid.uuid4()),"usuario_id":usuario_id,"tipo":tipo,"monto":monto,"detalle":detalle,"created_at":now()}
+    try: await insertar("comprobantes",c)
+    except Exception: pass
+    return c
+class Efectivo(BaseModel): asesor_id:str; cliente_id:str; plan:str
+@app.post("/api/pago-efectivo")
+async def pago_efectivo(d:Efectivo):
+    if d.plan not in PLANES: raise HTTPException(400,"Plan no valido")
+    monto=PLANES[d.plan]; comision=round(monto*0.50); a_rendir=monto-comision
+    vence=(date.today()+timedelta(days=30)).isoformat()
+    await sb("PATCH","usuarios",{"estado_pago":"pagado","fecha_vencimiento":vence,"activo":True},f"?id=eq.{d.cliente_id}")
+    rend={"id":str(uuid.uuid4()),"asesor_id":d.asesor_id,"cliente_id":d.cliente_id,"plan":d.plan,
+    "monto_cobrado":monto,"comision_asesor":comision,"monto_a_rendir":a_rendir,"estado":"pendiente","created_at":now()}
+    await insertar("rendiciones",rend)
+    await insertar("comisiones",{"id":str(uuid.uuid4()),"beneficiario_id":d.asesor_id,"cliente_id":d.cliente_id,
+    "tipo":"asesor_50_inicial","monto":comision,"estado":"cobrada_en_efectivo","fecha":date.today().isoformat(),"created_at":now()})
+    comp=await comprobante(d.cliente_id,"pago_efectivo",monto,f"Plan {d.plan} pagado en efectivo a tu asesor. Vence {vence}")
+    return {"ok":True,"monto":monto,"comision_asesor":comision,"monto_a_rendir":a_rendir,"fecha_vencimiento":vence,"comprobante":comp}
+@app.get("/api/rendiciones")
+async def ver_rendiciones(asesor_id:str=""):
+    q=f"?select=*&asesor_id=eq.{asesor_id}&order=created_at.desc&limit=200" if asesor_id else "?select=*&order=created_at.desc&limit=200"
+    return await listar("rendiciones",q)
 class Descuento(BaseModel): cliente_id:str; comercio_id:str; monto:float; porcentaje:int
 @app.post("/api/descuentos")
 async def guardar_descuento(d:Descuento):
     if d.porcentaje<5: raise HTTPException(400,"El descuento minimo es 5%")
-    return await insertar("descuentos",{"id":str(uuid.uuid4()),"cliente_id":d.cliente_id,"comercio_id":d.comercio_id,"monto":d.monto,"porcentaje":d.porcentaje,"created_at":now()})
+    r=await insertar("descuentos",{"id":str(uuid.uuid4()),"cliente_id":d.cliente_id,"comercio_id":d.comercio_id,
+    "monto":d.monto,"porcentaje":d.porcentaje,"created_at":now()})
+    await comprobante(d.cliente_id,"descuento",round(d.monto*d.porcentaje/100,2),f"Descuento {d.porcentaje}% aplicado")
+    return r
 @app.get("/api/descuentos")
 async def ver_descuentos(cliente_id:str=""):
     return await listar("descuentos",f"?select=*&cliente_id=eq.{cliente_id}&order=created_at.desc&limit=500")
+@app.get("/api/billetera/{usuario_id}")
+async def billetera(usuario_id:str):
+    desc=await listar("descuentos",f"?select=*&cliente_id=eq.{usuario_id}&order=created_at.desc&limit=500")
+    coms=await listar("comisiones",f"?select=*&beneficiario_id=eq.{usuario_id}&order=created_at.desc&limit=500")
+    refs=await listar("referidos",f"?select=*&usuario_id=eq.{usuario_id}&limit=10")
+    ahorro=sum(float(x.get("monto",0) or 0)*float(x.get("porcentaje",0) or 0)/100 for x in desc)
+    return {"ahorro_total":round(ahorro,2),"descuentos":desc,"referidos":refs,
+    "comisiones":coms,"pendiente_cobro":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")=="pendiente"),2),
+    "cobrado":round(sum(float(x.get("monto",0) or 0) for x in coms if x.get("estado")!="pendiente"),2)}
 class Recupero(BaseModel): usuario:str
 @app.post("/api/recuperar-clave")
 async def recuperar_clave(d:Recupero):
-    # Respuesta siempre igual, no revela si el usuario existe. El envio por correo
-    # se activa con SMTP_CORREO/SMTP_PASSWORD cargados en Render.
     return {"ok":True,"mensaje":"Si tu usuario existe, te enviamos el recupero a tu correo registrado."}
