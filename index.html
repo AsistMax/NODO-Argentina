@@ -215,6 +215,33 @@ button:disabled{opacity:.55;cursor:wait}
 <p><button onclick="guardarTareaCRM()">Guardar recordatorio</button></p><div id="crmTareas"></div></div></section>
 <section id="crm-equipos"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p><h2>CRM equipos de venta</h2>
 <p>Para empresas con vendedores en la calle: oficina arma las rutas, supervisión controla su equipo y cada vendedor ve su ruta del día.</p>
+<div class="card" id="panelCentral"><h3>Panel central</h3>
+<p>Primero escribí tu empresa abajo en “Tu acceso al equipo” y tocá Ver rutas: acá arriba aparece todo junto, como en la reunión de fin de mes.</p>
+<label>Período</label><select id="rankPeriodo" onchange="cargarPanelCentral()"><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="todo">Todo</option></select>
+<p><button onclick="cargarPanelCentral()">Actualizar panel</button></p>
+<div id="panelKpis"></div>
+<h4>Ranking de ventas</h4><div id="rankVentas"><p>Todavía sin ventas en el período.</p></div>
+<h4>Ranking de cobranza</h4><div id="rankCobranza"><p>Todavía sin cobranza en el período.</p></div>
+<details class="card"><summary><b>Configurar rankings de mi empresa</b></summary>
+<label>Ranking de ventas: período</label><select id="cfgVentaPeriodo"><option value="semana">Semanal</option><option value="quincena">Quincenal</option><option value="mes" selected>Mensual</option></select>
+<label>Ranking de ventas: se ordena por</label><select id="cfgVentaOrden"><option value="monto">Monto vendido</option><option value="cantidad">Cantidad de ventas</option><option value="clientes">Clientes nuevos</option></select>
+<label>Ranking de cobranza: período</label><select id="cfgCobroPeriodo"><option value="semana" selected>Semanal</option><option value="quincena">Quincenal</option><option value="mes">Mensual</option></select>
+<label>Objetivo de cobranza por cobrador en el período $</label><input id="cfgObjetivoCobro" type="number" value="0">
+<label>Escala de comisiones de cobranza (una por línea: desde-hasta:porcentaje)</label>
+<textarea id="cfgEscala" rows="6">50-75.99:3.5
+76-85.99:4
+86-90.99:5
+91-95.99:5.5
+96-99.99:6
+100-999:6.5</textarea>
+<label>Quién ve los rankings</label><select id="cfgVisibilidad"><option value="todos">Todo el equipo</option><option value="oficina">Solo oficina y supervisora</option></select>
+<p><button onclick="guardarConfigRanking()">Guardar configuración</button></p><div id="cfgMsg"></div></details>
+<h4>Control de registros por asesor</h4><div id="controlRegistros"></div>
+<h4>Rendición del día: contador de billetes</h4>
+<div id="contadorBilletes"></div>
+<label>Transferencias $</label><input id="rendTransferencia" type="number" value="0" oninput="totalRendicion()">
+<div id="rendTotal"></div>
+<p><button onclick="registrarRendicionCRM()">Registrar rendición</button></p><div id="rendMsg"></div></div>
 <div class="card"><h3>Tu acceso al equipo</h3>
 <label>Empresa</label><input id="eqEmpresa" placeholder="Nombre de tu empresa">
 <label>Ingresás como</label><select id="eqRol"><option value="oficina">Oficina / dueño</option><option value="supervisora">Supervisora</option><option value="asesor">Asesor</option><option value="cobrador">Cobrador</option><option value="asesor_cobrador">Asesor + Cobrador</option></select>
@@ -230,6 +257,22 @@ button:disabled{opacity:.55;cursor:wait}
 <label>Último día de cobranza de la semana</label><select id="eqLimiteSemana"><option>lunes</option><option>martes</option><option>miercoles</option><option selected>jueves</option><option>viernes</option><option>sabado</option></select><label>Filtrar por zona</label><input id="eqFiltroZona" placeholder="Ej: Norte, Sur, Valle Viejo" oninput="cargarRutasCRM()">
 <label>Ver día</label><select id="eqFiltroDia" onchange="cargarRutasCRM()"><option value="">Todos los días</option><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select>
 <p class="caption">Semáforo: verde al día, amarillo pasado el día límite dentro del mes, rojo deuda de mes anterior. El asesor solo ve el color; el cobrador ve el detalle.</p></div>
+<div class="card"><h3>Productos: subir desde Excel</h3>
+<p>Columnas: codigo, producto, precio, costo, stock, imagen (opcional). Pegá las filas de tu Excel o subí el archivo. La imagen es opcional: si la cargás, el asesor muestra el catálogo en la calle.</p>
+<input id="prodArchivo" type="file" accept=".csv,.txt,.tsv">
+<label>O pegá acá las filas</label><textarea id="prodPegar" rows="4" placeholder="HEL-300\tHeladera exhibidora 300L\t850000\t620000\t5"></textarea>
+<p><button onclick="importarProductosCRM()">Subir productos</button> <button onclick="cargarProductosCRM()">Ver catálogo</button></p><div id="prodMsg"></div>
+<label>Buscar en el catálogo</label><input id="prodBuscar" placeholder="Ej: heladera" oninput="mostrarProductosCRM()">
+<div id="prodLista"></div></div>
+<div class="card"><h3>Vender a un cliente en cuotas</h3>
+<label>Cliente (como figura en la cartera)</label><input id="ventaCliente">
+<label>Producto</label><select id="ventaProducto"></select>
+<label>Cantidad</label><input id="ventaCantidad" type="number" value="1" min="1">
+<label>Anticipo $</label><input id="ventaAnticipo" type="number" value="0">
+<label>Cantidad de cuotas</label><input id="ventaCuotas" type="number" value="6" min="1" max="36">
+<label>Día de cobro semanal</label><select id="ventaDia"><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select>
+<p><button onclick="registrarVentaCRM()">Registrar venta y generar cuotas</button></p><div id="ventaMsg"></div>
+<p><button onclick="cargarVentasCRM()">Ver ventas y cuotas</button></p><div id="ventaLista"></div></div>
 <div class="card"><h3>Armar visita de ruta</h3>
 <label>Asesor</label><input id="eqVendedor">
 <label>Supervisora (opcional)</label><input id="eqSupervisora">
@@ -653,12 +696,12 @@ let pendiente=lista.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado
 let objetivo=Math.max(0,...lista.map(x=>Number(x.objetivo||0)));
 $("eqResumen").innerHTML="<p>Visitas: <b>"+hechas+" de "+lista.length+"</b> · Altas: <b>"+altas+(objetivo?" de "+objetivo:"")+"</b> · Cobrado en efectivo: <b>"+pesos(cobrado)+"</b> · Pendiente de rendir: <b>"+pesos(pendiente)+"</b></p>";
 el.innerHTML=lista.length?lista.map(x=>"<div class='card'><p><b>"+x.cliente+"</b> · "+(x.zona||"")+" · "+(x.fecha||"")+"<br>Vendedor: "+x.vendedor+(x.direccion?" · "+x.direccion:"")+"<br>Estado: <b>"+({pendiente:"Pendiente",visitado:"Visitado",interesado:"Interesado",cliente:"Alta / cliente",perdido:"Perdido"}[x.estado]||x.estado)+"</b>"+(x.resultado?" · "+x.resultado:"")+(Number(x.monto_cobrado)?"<br>Cobró "+pesos(x.monto_cobrado)+(x.rendido?" · Rendido":" · <b>Pendiente de rendir</b>"):"")+"</p>"
-+"<label>Resultado</label><select id='eqEstado_"+x.id+"'><option value='visitado'>Visitado</option><option value='interesado'>Interesado</option><option value='cliente'>Alta / cliente</option><option value='perdido'>Perdido</option></select>"
++"<p><button onclick=\"verFichaCRM('"+x.id+"')\">Ver</button> <button onclick=\"editarFichaCRM('"+x.id+"')\">Editar</button></p><div id='ficha_"+x.id+"' style='display:none'><p>Teléfono: "+(x.whatsapp||"-")+"<br>Dirección: "+(x.direccion||"-")+"<br>Zona: "+(x.zona||"-")+" · Día: "+(x.dia_cobro||"-")+"</p></div>"+"<label>Resultado</label><select id='eqEstado_"+x.id+"'><option value='visitado'>Visitado</option><option value='interesado'>Interesado</option><option value='cliente'>Alta / cliente</option><option value='perdido'>Perdido</option></select>"
 +"<label>Nota de la visita</label><input id='eqNota_"+x.id+"' placeholder='Ej: volver el jueves'>"
 +"<label>Cobró en efectivo $</label><input id='eqCobro_"+x.id+"' type='number' value='0'>"
 +"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> <button onclick=\"noPagoCRM('"+x.id+"')\">No pagó, pasa a mañana</button> "
 +(Number(x.monto_cobrado)&&!x.rendido?"<button onclick=\"rendirRutaCRM('"+x.id+"')\">Marcar rendido</button>":"")
-+(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WhatsApp</a>":"")+"</p></div>").join(""):"<p>No hay visitas en esta ruta todavía. Armá la primera arriba.</p>";}
++(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WA</a>":"")+"</p></div>").join(""):"<p>No hay visitas en esta ruta todavía. Armá la primera arriba.</p>";}
 async function guardarRutaCRM(){try{if(!$("eqEmpresa").value||!$("eqVendedor").value||!$("eqCliente").value)throw new Error("Completá empresa, vendedor y comercio a visitar.");
 let r={empresa:$("eqEmpresa").value.trim(),vendedor:$("eqVendedor").value,supervisora:$("eqSupervisora").value,zona:$("eqZona").value,fecha:$("eqFecha").value,cliente:$("eqCliente").value,direccion:$("eqDireccion").value,whatsapp:$("eqWa").value,cobrador:$("eqCobrador").value,dia_cobro:$("eqDiaCobro").value,dia_original:$("eqDiaCobro").value,orden:rutasCRM.length+1,objetivo:Number($("eqObjetivo").value||0),estado:"pendiente"};
 try{await post("/api/crm/rutas",r);}catch(e){r.id="local"+Date.now();let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l.push(r);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
@@ -719,7 +762,7 @@ $("eqResumen").innerHTML="<p>Clientes en tu zona: <b>"+lista.length+"</b> · Vis
 +(esCobrador?" · Cobrado: <b>"+pesos(cobrado)+"</b> · Pendiente de rendir: <b>"+pesos(pendiente)+"</b>":"")+"</p>";
 el.innerHTML=lista.length?lista.map(x=>{let sem=semaforoCRM(x);return "<div class='card'><p>"+sem[0]+" <b>"+x.cliente+"</b> · "+sem[1]+"<br>"
 +(x.zona?"Zona "+x.zona+" · ":"")+(x.dia_cobro?"Cobro "+x.dia_cobro+" · ":"")+(x.direccion||"")
-+(x.dia_original&&x.dia_original!==x.dia_cobro?"<br><b>Pendiente desde el "+x.dia_original+"</b>":"")+(esCobrador?resumenHistorialCRM(x):"")+"<br>Asesor: "+(x.vendedor||"-")+(x.cobrador?" · Cobrador de la zona: "+x.cobrador:"")
++(x.dia_original&&x.dia_original!==x.dia_cobro?"<br><b>Pendiente desde el "+x.dia_original+"</b>":"")+resumenHistorialCRM(x)+"<br>Asesor: "+(x.vendedor||"-")+(x.cobrador?" · Cobrador de la zona: "+x.cobrador:"")
 +"<br>Estado: <b>"+({pendiente:"Pendiente",visitado:"Visitado",interesado:"Interesado",cliente:"Alta / cliente",perdido:"Perdido"}[x.estado]||x.estado)+"</b>"
 +(x.resultado?" · "+x.resultado:"")
 +(esCobrador&&Number(x.monto_cobrado)?"<br>Cobró "+pesos(x.monto_cobrado)+(x.rendido?" · Rendido":" · <b>Pendiente de rendir</b>"):"")+"</p>"
@@ -730,7 +773,7 @@ el.innerHTML=lista.length?lista.map(x=>{let sem=semaforoCRM(x);return "<div clas
 +(esCobrador?"<label>Cobró en efectivo $</label><input id='eqCobro_"+x.id+"' type='number' value='0'>":"")
 +"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> <button onclick=\"noPagoCRM('"+x.id+"')\">No pagó, pasa a mañana</button> "
 +(esCobrador&&Number(x.monto_cobrado)&&!x.rendido?"<button onclick=\"rendirRutaCRM('"+x.id+"')\">Marcar rendido</button>":"")
-+(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WhatsApp</a>":"")
++(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WA</a>":"")
 +(x.direccion?" <a href='https://www.google.com/maps/search/"+encodeURIComponent(x.direccion)+"' target='_blank'>Cómo llegar</a>":"")+"</p></div>";}).join("")
 :"<p>No hay clientes en esta zona/día. Subí tu cartera desde Excel o armá una visita.</p>";}
 
@@ -761,5 +804,179 @@ let atraso=Math.max(0,DIAS_CRM.indexOf(x.dia_cobro||"lunes")-DIAS_CRM.indexOf(x.
 let h=historialCRM(x);h.push({fecha:ahora.toLocaleDateString("es-AR"),hora:ahora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),monto:monto,dia_original:x.dia_original||x.dia_cobro,dia_cobrado:x.dia_cobro,atraso:atraso});
 await guardarCambiosRutaCRM(id,{historial:JSON.stringify(h),dia_cobro:x.dia_original||x.dia_cobro,deuda_estado:atraso?"amarillo":"verde"});
 cargarRutasCRM();}};
+
+let adminTodo=null;
+const _entrarAdmin=entrarAdmin;
+entrarAdmin=async function(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value}});
+adminTodo=d;sessionStorage.setItem("nodo_admin","1");
+let empresas=[...new Set((d.crm_rutas||[]).map(x=>x.empresa).filter(Boolean))];
+$("adminDatos").innerHTML="<div class='card'><h4>Administrador NODO: acceso a todo</h4>"
++"<p>Podés entrar a cualquier panel para revisar y corregir: publicidad, caja, billetera, referidos, CRM de comercios y CRM de cada empresa.</p>"
++"<p>"+["inicio","servicios","publicidad","referidos","cobros","billetera","crm","crm-equipos"].map(p=>"<button onclick=\"ver('"+p+"')\">"+p+"</button>").join(" ")+"</p>"
++"<label>Entrar al CRM de una empresa</label><select id='adminEmpresa'>"+empresas.map(e=>"<option>"+e+"</option>").join("")+"</select>"
++"<p><button onclick='adminEntrarEmpresa()'>Entrar como oficina a esa empresa</button></p></div>"
++Object.keys(d).map(k=>"<details class='card'><summary><b>"+k+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":"")+"</summary><pre style='white-space:pre-wrap;font-size:12px'>"+JSON.stringify(d[k],null,1).slice(0,6000)+"</pre></details>").join("");
+msg("adminMsg","Acceso de administrador activado: ves todo el sistema.");}catch(e){msg("adminMsg",e.message,1);}};
+function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
+$("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";
+ver("crm-equipos");cargarRutasCRM();cargarProductosCRM();cargarVentasCRM();}
+
+let productosCRM=[],ventasCRM=[];
+async function importarProductosCRM(){try{let empresa=$("eqEmpresa").value.trim();if(!empresa)throw new Error("Primero escribí tu empresa arriba.");
+let texto=$("prodPegar").value.trim();let arch=$("prodArchivo").files[0];if(arch)texto=await arch.text();
+if(!texto)throw new Error("Pegá las filas o subí el archivo de productos.");
+let lineas=texto.split(/\r?\n/).filter(l=>l.trim());let sep=lineas[0].includes("\t")?"\t":(lineas[0].includes(";")?";":",");
+let filas=lineas.map(l=>l.split(sep).map(c=>c.trim().replace(/^"|"$/g,"")));
+if(/codigo|producto/i.test(filas[0][0]+filas[0][1]))filas.shift();
+let n=0;for(let f of filas){if(!f[1])continue;
+let p={empresa:empresa,codigo:f[0]||"",nombre:f[1],precio:Number(String(f[2]||0).replace(/[^\d.]/g,""))||0,costo:Number(String(f[3]||0).replace(/[^\d.]/g,""))||0,stock:Number(f[4]||0)||0,imagen:f[5]||""};
+try{await post("/api/crm/productos",p);}catch(e){p.id="local"+Date.now()+n;let l=JSON.parse(localStorage.getItem("nodo_crm_productos")||"[]");l.push(p);localStorage.setItem("nodo_crm_productos",JSON.stringify(l));}
+n++;}
+msg("prodMsg","Productos subidos: "+n+".");$("prodPegar").value="";cargarProductosCRM();}catch(e){msg("prodMsg",e.message,1);}}
+async function cargarProductosCRM(){let empresa=$("eqEmpresa").value.trim();if(!empresa)return;
+try{let d=await api("/api/crm/productos?empresa="+encodeURIComponent(empresa));productosCRM=d.productos||d||[];}
+catch(e){productosCRM=JSON.parse(localStorage.getItem("nodo_crm_productos")||"[]").filter(x=>x.empresa===empresa);}
+mostrarProductosCRM();}
+function mostrarProductosCRM(){let q=(($("prodBuscar")||{}).value||"").toLowerCase();
+let lista=productosCRM.filter(p=>!q||(p.nombre+" "+p.codigo).toLowerCase().includes(q));
+$("prodLista").innerHTML=lista.length?lista.map(p=>"<div class='card'>"+(p.imagen?"<img src='"+p.imagen+"' style='max-width:160px;border-radius:8px'>":"")
++"<p><b>"+p.nombre+"</b>"+(p.codigo?" · "+p.codigo:"")+"<br>Precio "+pesos(p.precio)+(Number(p.stock)?" · Stock "+p.stock:"")+"</p></div>").join("")
+:"<p>Todavía no hay productos. Subilos desde tu Excel.</p>";
+$("ventaProducto").innerHTML=productosCRM.map((p,i)=>"<option value='"+i+"'>"+p.nombre+" · "+pesos(p.precio)+"</option>").join("");}
+async function registrarVentaCRM(){try{let empresa=$("eqEmpresa").value.trim();
+let cliente=$("ventaCliente").value.trim();let p=productosCRM[Number($("ventaProducto").value)];
+if(!empresa||!cliente||!p)throw new Error("Completá empresa, cliente y producto.");
+let cant=Math.max(1,Number($("ventaCantidad").value||1)),anticipo=Number($("ventaAnticipo").value||0);
+let ncuotas=Math.max(1,Number($("ventaCuotas").value||1)),total=p.precio*cant,saldo=Math.max(0,total-anticipo);
+let cuota=Math.round(saldo/ncuotas),dia=$("ventaDia").value,hoy=new Date(),cuotas=[];
+for(let i=0;i<ncuotas;i++){let f=new Date(hoy.getFullYear(),hoy.getMonth()+i+1,Math.min(Number(($("eqDiaLimite")||{}).value||10),28));
+cuotas.push({n:i+1,vence:f.toISOString().slice(0,10),monto:i===ncuotas-1?saldo-cuota*(ncuotas-1):cuota,pagada:false,pago:""});}
+let ficha=rutasCRM.find(x=>(x.cliente||"").toLowerCase()===cliente.toLowerCase());
+let v={empresa:empresa,cliente:cliente,producto:p.nombre,codigo:p.codigo||"",cantidad:cant,total:total,anticipo:anticipo,saldo:saldo,
+cuotas:JSON.stringify(cuotas),dia_cobro:dia,asesor:$("eqNombre").value||"",zona:ficha?ficha.zona||"":"",cobrador:ficha?ficha.cobrador||"":""};
+try{await post("/api/crm/ventas",v);}catch(e){v.id="local"+Date.now();let l=JSON.parse(localStorage.getItem("nodo_crm_ventas")||"[]");l.push(v);localStorage.setItem("nodo_crm_ventas",JSON.stringify(l));}
+if(ficha)await guardarCambiosRutaCRM(ficha.id,{estado:"cliente",deuda_estado:"verde",dia_cobro:dia,dia_original:dia});
+msg("ventaMsg","Venta registrada: "+p.nombre+" a "+cliente+". Total "+pesos(total)+", anticipo "+pesos(anticipo)+", "+ncuotas+" cuotas de "+pesos(cuota)+". Cobranza: "+(v.cobrador||"cobrador de la zona")+" los "+dia+".");
+cargarVentasCRM();cargarRutasCRM();}catch(e){msg("ventaMsg",e.message,1);}}
+async function cargarVentasCRM(){let empresa=$("eqEmpresa").value.trim();if(!empresa)return;
+try{let d=await api("/api/crm/ventas?empresa="+encodeURIComponent(empresa));ventasCRM=d.ventas||d||[];}
+catch(e){ventasCRM=JSON.parse(localStorage.getItem("nodo_crm_ventas")||"[]").filter(x=>x.empresa===empresa);}
+let esCobrador=["cobrador","asesor_cobrador","oficina","supervisora"].includes($("eqRol").value);
+$("ventaLista").innerHTML=ventasCRM.length?ventasCRM.map(v=>{let cs=[];try{cs=JSON.parse(v.cuotas||"[]")}catch(e){}
+let pagas=cs.filter(c=>c.pagada).length,prox=cs.find(c=>!c.pagada);
+return "<div class='card'><p><b>"+v.cliente+"</b> · "+v.producto+"<br>"
++(esCobrador?"Total "+pesos(v.total)+" · Saldo "+pesos(v.saldo)+" · Cuotas pagas "+pagas+" de "+cs.length
++(prox?"<br>Próxima cuota: "+pesos(prox.monto)+" vence "+prox.vence:"<br><b>Cancelado</b>")
++"<br>Cobrador de la zona: "+(v.cobrador||"-")+" · Día "+(v.dia_cobro||"")
+:"Cliente con compra registrada · Día de cobro "+(v.dia_cobro||""))+"</p></div>";}).join("")
+:"<p>Todavía no hay ventas registradas.</p>";}
+
+const BILLETES=[50,100,200,500,1000,2000,10000,20000];
+function verFichaCRM(id){let el=$("ficha_"+id);if(el)el.style.display=el.style.display==="none"?"block":"none";}
+async function editarFichaCRM(id){let x=rutasCRM.find(r=>r.id===id);if(!x)return;
+let wa=prompt("WhatsApp del cliente",x.whatsapp||"");if(wa===null)return;
+let dir=prompt("Dirección del cliente",x.direccion||"");if(dir===null)return;
+await guardarCambiosRutaCRM(id,{whatsapp:wa,direccion:dir});cargarRutasCRM();}
+function enPeriodoCRM(fecha){let p=($("rankPeriodo")||{}).value||"mes";if(p==="todo"||!fecha)return true;
+let f=new Date(fecha),hoy=new Date();if(isNaN(f))return true;
+if(p==="mes")return f.getMonth()===hoy.getMonth()&&f.getFullYear()===hoy.getFullYear();
+return (hoy-f)/86400000<=7;}
+function tablaRankingCRM(filas,extra){if(!filas.length)return"<p>Todavía sin datos en el período.</p>";
+let total=filas.reduce((a,f)=>a+f.monto,0);
+return "<p><b>Total del período: "+pesos(total)+"</b></p>"+filas.map((f,i)=>
+"<p>"+(i+1)+". <b>"+f.nombre+"</b> · "+pesos(f.monto)+(extra?extra(f):"")+"</p>").join("");}
+async function cargarPanelCentral(){let empresa=$("eqEmpresa").value.trim();
+if(empresa&&!ventasCRM.length)await cargarVentasCRM();
+let ventas={};ventasCRM.filter(v=>enPeriodoCRM(v.created_at)).forEach(v=>{
+let n=v.asesor||"Sin asesor";ventas[n]=ventas[n]||{nombre:n,monto:0,cantidad:0};ventas[n].monto+=Number(v.total||0);ventas[n].cantidad++;});
+let cobros={};rutasCRM.forEach(x=>{let n=x.cobrador||"Sin cobrador";
+cobros[n]=cobros[n]||{nombre:n,monto:0,clientes:0,cobrados:0};cobros[n].clientes++;
+historialCRM(x).forEach(h=>{let p=h.fecha.split("/");let f=p.length===3?new Date(p[2],p[1]-1,p[0]):null;
+if(enPeriodoCRM(f)){cobros[n].monto+=Number(h.monto||0);cobros[n].cobrados++;}});
+if(!historialCRM(x).length&&Number(x.monto_cobrado))cobros[n].monto+=Number(x.monto_cobrado);});
+let rv=Object.values(ventas).sort((a,b)=>b.monto-a.monto);
+let rc=Object.values(cobros).filter(c=>c.monto||c.clientes).sort((a,b)=>b.monto-a.monto);
+$("rankVentas").innerHTML=tablaRankingCRM(rv,f=>" · "+f.cantidad+" venta(s)");
+$("rankCobranza").innerHTML=tablaRankingCRM(rc,f=>" · "+f.cobrados+" cobro(s) de "+f.clientes+" clientes"
++(f.clientes?" · "+Math.round(f.cobrados/f.clientes*100)+"% de efectividad":""));
+let pendiente=rutasCRM.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+$("panelKpis").innerHTML="<p>Clientes en cartera: <b>"+rutasCRM.length+"</b> · Ventas del período: <b>"+pesos(rv.reduce((a,f)=>a+f.monto,0))
++"</b> · Cobrado del período: <b>"+pesos(rc.reduce((a,f)=>a+f.monto,0))+"</b> · Sin rendir: <b>"+pesos(pendiente)+"</b></p>";
+if(!$("contadorBilletes").innerHTML)$("contadorBilletes").innerHTML=BILLETES.map(b=>
+"<p>"+pesos(b)+" × <button onclick='sumarBillete("+b+",-1)'>−</button> <input id='bil_"+b+"' type='number' value='0' style='width:70px' oninput='totalRendicion()'> <button onclick='sumarBillete("+b+",1)'>+</button> = <span id='bilTot_"+b+"'>$0</span></p>").join("");
+totalRendicion();}
+function sumarBillete(b,d){let el=$("bil_"+b);el.value=Math.max(0,Number(el.value||0)+d);totalRendicion();}
+function totalRendicion(){let efectivo=0;BILLETES.forEach(b=>{let el=$("bil_"+b);if(!el)return;
+let t=b*Number(el.value||0);efectivo+=t;$("bilTot_"+b).textContent=pesos(t);});
+let transf=Number(($("rendTransferencia")||{}).value||0);
+let pendiente=rutasCRM.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+let dif=efectivo+transf-pendiente;
+$("rendTotal").innerHTML="<p>Efectivo: <b>"+pesos(efectivo)+"</b> · Transferencias: <b>"+pesos(transf)+"</b> · <b>Total a rendir: "+pesos(efectivo+transf)+"</b>"
++(pendiente?"<br>Sin rendir según el sistema: "+pesos(pendiente)+" · "+(dif===0?"<b>Cuadra justo</b>":dif>0?"Sobran "+pesos(dif):"Faltan "+pesos(-dif)):"")+"</p>";
+return efectivo+transf;}
+async function registrarRendicionCRM(){let total=totalRendicion();
+if(!total){msg("rendMsg","Cargá los billetes o la transferencia primero.",1);return;}
+let detalle=BILLETES.map(b=>({billete:b,cantidad:Number(($("bil_"+b)||{}).value||0)})).filter(x=>x.cantidad);
+let r={empresa:$("eqEmpresa").value.trim(),persona:$("eqNombre").value||"",fecha:new Date().toLocaleString("es-AR"),
+total:total,transferencia:Number($("rendTransferencia").value||0),billetes:JSON.stringify(detalle)};
+let l=JSON.parse(localStorage.getItem("nodo_crm_rendiciones")||"[]");l.push(r);localStorage.setItem("nodo_crm_rendiciones",JSON.stringify(l));
+for(let x of rutasCRM.filter(x=>Number(x.monto_cobrado)&&!x.rendido))await guardarCambiosRutaCRM(x.id,{rendido:true});
+msg("rendMsg","Rendición registrada: "+pesos(total)+" ("+detalle.map(d=>d.cantidad+" de "+pesos(d.billete)).join(", ")
++(r.transferencia?"; transferencia "+pesos(r.transferencia):"")+").");
+cargarRutasCRM();cargarPanelCentral();}
+const _cargarRutasCRM=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRM();cargarPanelCentral();};
+
+function configRanking(){let empresa=$("eqEmpresa").value.trim();
+try{return JSON.parse(localStorage.getItem("nodo_cfg_ranking_"+empresa)||"{}")}catch(e){return{}}}
+function guardarConfigRanking(){let empresa=$("eqEmpresa").value.trim();
+if(!empresa){msg("cfgMsg","Primero escribí tu empresa.",1);return;}
+let cfg={ventaPeriodo:$("cfgVentaPeriodo").value,ventaOrden:$("cfgVentaOrden").value,
+cobroPeriodo:$("cfgCobroPeriodo").value,objetivo:Number($("cfgObjetivoCobro").value||0),
+escala:$("cfgEscala").value,visibilidad:$("cfgVisibilidad").value};
+localStorage.setItem("nodo_cfg_ranking_"+empresa,JSON.stringify(cfg));
+msg("cfgMsg","Rankings configurados para "+empresa+".");cargarPanelCentral();}
+function aplicarConfigRanking(){let c=configRanking();if(!Object.keys(c).length)return;
+$("cfgVentaPeriodo").value=c.ventaPeriodo||"mes";$("cfgVentaOrden").value=c.ventaOrden||"monto";
+$("cfgCobroPeriodo").value=c.cobroPeriodo||"semana";$("cfgObjetivoCobro").value=c.objetivo||0;
+if(c.escala)$("cfgEscala").value=c.escala;$("cfgVisibilidad").value=c.visibilidad||"todos";}
+function enPeriodoTipo(fecha,tipo){if(!fecha)return true;let f=new Date(fecha),hoy=new Date();if(isNaN(f))return true;
+if(tipo==="mes")return f.getMonth()===hoy.getMonth()&&f.getFullYear()===hoy.getFullYear();
+return (hoy-f)/86400000<=(tipo==="quincena"?15:7);}
+function comisionEscala(pct){let lineas=($("cfgEscala").value||"").split(/\n/);
+for(let l of lineas){let m=l.match(/([\d.]+)\s*-\s*([\d.]+)\s*:\s*([\d.]+)/);
+if(m&&pct>=Number(m[1])&&pct<=Number(m[2]))return Number(m[3]);}return 0;}
+const _cargarPanelCentral=cargarPanelCentral;
+cargarPanelCentral=async function(){aplicarConfigRanking();
+let rol=$("eqRol").value,cfg=configRanking();
+if(cfg.visibilidad==="oficina"&&!["oficina","supervisora"].includes(rol)){
+$("panelKpis").innerHTML="<p>El panel general lo ve oficina y supervisión.</p>";
+$("rankVentas").innerHTML="";$("rankCobranza").innerHTML="";$("controlRegistros").innerHTML="";return;}
+await _cargarPanelCentral();
+// Reordenar ventas según configuración
+let ventas={};ventasCRM.filter(v=>enPeriodoTipo(v.created_at,$("cfgVentaPeriodo").value)).forEach(v=>{
+let n=v.asesor||"Sin asesor";ventas[n]=ventas[n]||{nombre:n,monto:0,cantidad:0,clientes:new Set()};
+ventas[n].monto+=Number(v.total||0);ventas[n].cantidad++;ventas[n].clientes.add((v.cliente||"").toLowerCase());});
+let orden=$("cfgVentaOrden").value;
+let rv=Object.values(ventas).map(f=>({...f,clientes:f.clientes.size}))
+.sort((a,b)=>orden==="cantidad"?b.cantidad-a.cantidad:orden==="clientes"?b.clientes-a.clientes:b.monto-a.monto);
+$("rankVentas").innerHTML=tablaRankingCRM(rv,f=>" · "+f.cantidad+" venta(s) · "+f.clientes+" cliente(s)");
+// Cobranza con objetivo, porcentaje y comisión por escala
+let objetivo=Number($("cfgObjetivoCobro").value||0),cobros={};
+rutasCRM.forEach(x=>{let n=x.cobrador||"Sin cobrador";cobros[n]=cobros[n]||{nombre:n,monto:0,cobrados:0,clientes:0};
+cobros[n].clientes++;historialCRM(x).forEach(h=>{let p=h.fecha.split("/");
+let f=p.length===3?new Date(p[2],p[1]-1,p[0]):null;
+if(enPeriodoTipo(f,$("cfgCobroPeriodo").value)){cobros[n].monto+=Number(h.monto||0);cobros[n].cobrados++;}});});
+let rc=Object.values(cobros).sort((a,b)=>b.monto-a.monto);
+$("rankCobranza").innerHTML=tablaRankingCRM(rc,f=>{if(!objetivo)return" · "+f.cobrados+" cobro(s)";
+let pct=f.monto/objetivo*100,com=comisionEscala(pct);
+return" · objetivo "+pesos(objetivo)+" · <b>"+pct.toFixed(2)+"%</b>"+(com?" · comisión "+com+"% = <b>"+pesos(f.monto*com/100)+"</b>":" · sin comisión todavía");});
+// Control registros / únicos / duplicados por asesor
+let reg={};rutasCRM.forEach(x=>{let n=x.vendedor||"Sin asesor";reg[n]=reg[n]||{nombre:n,total:0,claves:new Set()};
+reg[n].total++;reg[n].claves.add((x.whatsapp||"").replace(/\D/g,"")||(x.cliente||"").toLowerCase());});
+let filas=Object.values(reg).sort((a,b)=>b.total-a.total);
+$("controlRegistros").innerHTML=filas.length?filas.map(f=>"<p><b>"+f.nombre+"</b> · Registros "+f.total
++" · Clientes únicos "+f.claves.size+" · Duplicados "+(f.total-f.claves.size)+"</p>").join("")
+:"<p>Todavía sin registros.</p>";};
 </script>
 </body></html>

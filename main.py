@@ -290,7 +290,7 @@ async def webhook_mp(request:Request):
 @app.get("/api/admin/todo")
 async def admin_todo(x_admin_key:Optional[str]=Header(None)):
     exigir_admin(x_admin_key)
-    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos","comisiones","rendiciones","comprobantes"]
+    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos","comisiones","rendiciones","comprobantes","crm_clientes","crm_rutas","crm_productos","crm_ventas"]
     salida={}
     for t in tablas:
         try: salida[t]=await listar(t,"?select=*&limit=200")
@@ -422,7 +422,7 @@ async def guardar_ruta_crm(d:RutaCRM): return await insertar("crm_rutas",{"id":s
 async def ver_rutas_crm(empresa:str=""):
     q=f"?select=*&empresa=eq.{empresa}&order=fecha.asc,created_at.asc&limit=1000" if empresa else "?select=*&order=fecha.asc&limit=1000"
     return {"rutas":await listar("crm_rutas",q)}
-class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False; dia_cobro:str=""; orden:int=0; deuda_estado:str=""; cobrador:str=""; dia_original:str=""; historial:str=""
+class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False; dia_cobro:str=""; orden:int=0; deuda_estado:str=""; cobrador:str=""; dia_original:str=""; historial:str=""; whatsapp:str=""; direccion:str=""
 @app.post("/api/crm/rutas/actualizar")
 async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     cambios={}
@@ -436,5 +436,22 @@ async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     if d.cobrador: cambios["cobrador"]=d.cobrador
     if d.dia_original: cambios["dia_original"]=d.dia_original
     if d.historial: cambios["historial"]=d.historial
+    if d.whatsapp: cambios["whatsapp"]=d.whatsapp
+    if d.direccion: cambios["direccion"]=d.direccion
     if cambios: await sb("PATCH","crm_rutas",cambios,f"?id=eq.{d.id}")
     return {"ok":True}
+
+class ProductoCRM(BaseModel): empresa:str; codigo:str=""; nombre:str; precio:float=0; costo:float=0; stock:int=0; imagen:str=""
+@app.post("/api/crm/productos")
+async def guardar_producto_crm(d:ProductoCRM): return await insertar("crm_productos",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+@app.get("/api/crm/productos")
+async def ver_productos_crm(empresa:str=""):
+    q=f"?select=*&empresa=eq.{empresa}&order=nombre.asc&limit=2000" if empresa else "?select=*&limit=2000"
+    return {"productos":await listar("crm_productos",q)}
+class VentaCRM(BaseModel): empresa:str; cliente:str; producto:str; codigo:str=""; cantidad:int=1; total:float=0; anticipo:float=0; saldo:float=0; cuotas:str="[]"; dia_cobro:str="lunes"; asesor:str=""; zona:str=""; cobrador:str=""
+@app.post("/api/crm/ventas")
+async def guardar_venta_crm(d:VentaCRM): return await insertar("crm_ventas",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+@app.get("/api/crm/ventas")
+async def ver_ventas_crm(empresa:str=""):
+    q=f"?select=*&empresa=eq.{empresa}&order=created_at.desc&limit=1000" if empresa else "?select=*&limit=1000"
+    return {"ventas":await listar("crm_ventas",q)}
