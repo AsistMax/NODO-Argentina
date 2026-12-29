@@ -750,7 +750,7 @@ async function guardarTareaCRM(){if(!sesion||!$("crmTarea").value)return;
 try{await post("/api/crm/tareas",{propietario_id:sesion.id,texto:$("crmTarea").value,fecha:$("crmTareaFecha").value});}catch(e){}
 $("crmTarea").value="";listarTareasCRM();}
 let rutasCRM=[];
-async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;let empresa=$("eqEmpresa").value.trim();
+async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;if(!$("eqEmpresa").value.trim())$("eqEmpresa").value=localStorage.getItem("nodo_empresa_crm")||"";let empresa=$("eqEmpresa").value.trim();if(empresa)localStorage.setItem("nodo_empresa_crm",empresa);
 if(!empresa){el.innerHTML="<p>Escribí tu empresa y tocá Ver rutas.</p>";return;}
 try{let d=await api("/api/crm/rutas?empresa="+encodeURIComponent(empresa));rutasCRM=d.rutas||d||[];}catch(e){rutasCRM=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]").filter(x=>x.empresa===empresa);}
 let rol=$("eqRol").value,nombre=$("eqNombre").value.trim().toLowerCase();
@@ -807,7 +807,7 @@ let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id==
 cargarRutasCRM();}
 async function cambiarDiaCRM(id,dia){try{await post("/api/crm/rutas/actualizar",{id:id,dia_cobro:dia});}catch(e){}
 let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,dia_cobro:dia}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));cargarRutasCRM();}
-async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;let empresa=$("eqEmpresa").value.trim();
+async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;if(!$("eqEmpresa").value.trim())$("eqEmpresa").value=localStorage.getItem("nodo_empresa_crm")||"";let empresa=$("eqEmpresa").value.trim();if(empresa)localStorage.setItem("nodo_empresa_crm",empresa);
 if(!empresa){el.innerHTML="<p>Escribí tu empresa y tocá Ver rutas.</p>";return;}
 try{let d=await api("/api/crm/rutas?empresa="+encodeURIComponent(empresa));rutasCRM=d.rutas||d||[];}catch(e){rutasCRM=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]").filter(x=>x.empresa===empresa);}
 let rol=$("eqRol").value,nombre=$("eqNombre").value.trim().toLowerCase();
@@ -887,7 +887,8 @@ msg("adminMsg","Acceso de administrador activado: ves todo el sistema.");}catch(
 function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
 $("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";
 ver("crm-equipos");cargarRutasCRM();cargarProductosCRM();cargarVentasCRM();}
-function adminVerComo(rol,seccion){sesion={id:"administrador",nombre:"Administrador NODO",usuario:"administrador",rol:rol,whatsapp:"",correo:"",rubro:"",plan:rol,estado_pago:"pagado",fecha_vencimiento:"",codigo_qr:""};
+function adminVerComo(rol,seccion){if(seccion==="crm-equipos"&&adminTodo){let emps=[...new Set((Array.isArray(adminTodo.crm_rutas)?adminTodo.crm_rutas:[]).map(x=>x.empresa).filter(Boolean))];
+if(emps.length===1){$("eqEmpresa").value=emps[0];$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";}}sesion={id:"administrador",nombre:"Administrador NODO",usuario:"administrador",rol:rol,whatsapp:"",correo:"",rubro:"",plan:rol,estado_pago:"pagado",fecha_vencimiento:"",codigo_qr:""};
 pintarSesion();ver(seccion);}
 
 let productosCRM=[],ventasCRM=[];
