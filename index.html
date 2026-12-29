@@ -84,6 +84,17 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 .rankPos{display:inline-block;background:#0b4f82;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;font-weight:bold;margin-right:8px}
 @media(min-width:900px){#crmNav{box-shadow:0 8px 24px rgba(11,79,130,.25)}#crmNav button{padding:12px 14px;border-radius:10px}}
 @media(max-width:640px){.kpi b{font-size:24px}#panelCentral>h3{font-size:22px}}
+
+.planesCRM{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0;align-items:stretch}
+.planCRM{background:#fff;border:1px solid #dbeaf7;border-radius:18px;padding:22px;box-shadow:0 4px 18px rgba(20,90,150,.07);display:flex;flex-direction:column}
+.planCRM h3{margin:0;color:#0b4f82;font-size:20px}
+.planCRM .precioPlan{font-size:38px;font-weight:bold;color:#0b4f82;margin:10px 0 2px}
+.planCRM .porMes{color:#456;font-size:14px;margin-bottom:12px}
+.planCRM ul{list-style:none;padding:0;margin:0 0 18px;line-height:1.9;font-size:15px}
+.planCRM li:before{content:"✓ ";color:#39a96b;font-weight:bold}
+.planCRM button{margin-top:auto}
+.planDestacado{border:3px solid #1479c9;position:relative}
+.planBadge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#1479c9;color:#fff;padding:4px 16px;border-radius:99px;font-size:13px;font-weight:bold;white-space:nowrap}
 </style></head><body>
 <header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" id="btnIniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
@@ -337,10 +348,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <section id="crm-venta"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p>
 <h2>NODO CRM para empresas con equipo en la calle</h2>
 <p>Si tu empresa vende y cobra en la calle, NODO ordena todo el circuito: rutas por zona y día, venta en cuotas, cobranza con semáforo, mora, promesas de pago, tareas, rendición del efectivo y rankings del equipo. Oficina ve todo junto; cada vendedor ve solo su ruta.</p>
-<div class="card"><h3>Plan Equipo: $374.900 por mes</h3><p>Hasta 5 personas en el equipo. Rutas, cartera desde Excel, venta en cuotas, cobranza, tareas y rendición.</p></div>
-<div class="card"><h3>Plan Empresa: $874.900 por mes</h3><p>Hasta 15 personas. Todo el Plan Equipo, más panel central con gráfico, pipeline, mora por antigüedad, rankings configurables y catálogo de productos.</p></div>
-<div class="card"><h3>Plan Corporativo: $1.749.900 por mes</h3><p>Hasta 40 personas. Todo el Plan Empresa, para equipos grandes o varias sucursales.</p></div>
-<div class="card"><h3>Puesta en marcha: desde $749.900 por única vez</h3><p>Cargamos tu cartera y tus productos desde tu Excel, armamos zonas y días de cobro, y capacitamos a tu equipo hasta que lo use solo. El valor final depende del tamaño del equipo y de si la capacitación es a distancia o presencial en tu ciudad: en ese caso se suman traslado, alojamiento y jornada de capacitación. Las imágenes de productos se cotizan aparte según cantidad.</p></div>
+<div class="planesCRM"><div class="planCRM"><h3>Plan Equipo</h3><div class="precioPlan">$374.900</div><div class="porMes">por mes</div><ul><li>Hasta 5 personas en el equipo</li><li>Rutas por zona y día</li><li>Cartera desde Excel</li><li>Venta en cuotas</li><li>Cobranza con semáforo</li><li>Tareas y rendición</li></ul><button onclick="elegirPlanCRM('Equipo $374.900')">Quiero el Plan Equipo</button></div><div class="planCRM planDestacado"><span class="planBadge">Recomendado</span><h3>Plan Empresa</h3><div class="precioPlan">$874.900</div><div class="porMes">por mes</div><ul><li>Hasta 15 personas</li><li>Todo el Plan Equipo</li><li>Panel central con gráfico</li><li>Pipeline comercial</li><li>Mora por antigüedad</li><li>Rankings configurables</li><li>Catálogo de productos</li></ul><button onclick="elegirPlanCRM('Empresa $874.900')">Quiero el Plan Empresa</button></div><div class="planCRM"><h3>Plan Corporativo</h3><div class="precioPlan">$1.749.900</div><div class="porMes">por mes</div><ul><li>Hasta 40 personas</li><li>Todo el Plan Empresa</li><li>Equipos grandes</li><li>Varias sucursales</li></ul><button onclick="elegirPlanCRM('Corporativo $1.749.900')">Quiero el Plan Corporativo</button></div></div><div class="card"><h3>Puesta en marcha: desde $749.900 por única vez</h3><p>Cargamos tu cartera y tus productos desde tu Excel, armamos zonas y días de cobro, y capacitamos a tu equipo hasta que lo use solo. El valor final depende del tamaño del equipo y de si la capacitación es a distancia o presencial en tu ciudad: en ese caso se suman traslado, alojamiento y jornada de capacitación. Las imágenes de productos se cotizan aparte según cantidad.</p></div>
 <div class="card"><h3>Pedí el CRM para tu empresa</h3>
 <label>Empresa</label><input id="solEmpresa" placeholder="Nombre de tu empresa">
 <label>Rubro</label><select id="solRubro" onchange="document.getElementById('solRubroOtro').style.display=this.value==='Otro'?'block':'none'"><option>Equipamiento comercial</option><option>Electrodomésticos</option><option>Distribuidora</option><option>Muebles</option><option>Ferretería</option><option>Corralón y materiales</option><option>Repuestos</option><option>Indumentaria</option><option>Calzado</option><option>Tecnología</option><option>Agro y campo</option><option>Motos</option><option>Bicicletas</option><option>Óptica</option><option>Joyería y relojería</option><option>Farmacia y perfumería</option><option>Alimentos y bebidas</option><option>Librería y papelería</option><option>Deportes</option><option>Otro</option></select><input id="solRubroOtro" placeholder="Escribí tu rubro" style="display:none">
@@ -896,6 +904,7 @@ let tit={nombre:"Nombre",empresa:"Empresa",cliente:"Cliente",usuario:"Usuario",r
 return "<div style='overflow-x:auto'><table><tr>"+cols.map(c=>"<th>"+(tit[c]||c)+"</th>").join("")+"</tr>"
 +filas.slice(0,50).map(f=>"<tr>"+cols.map(c=>"<td>"+String(f[c]===undefined||f[c]===null?"":f[c]).slice(0,60)+"</td>").join("")+"</tr>").join("")+"</table></div>"
 +(filas.length>50?"<p>Mostrando los primeros 50 de "+filas.length+".</p>":"");}
+function elegirPlanCRM(p){let sel=$("solPlan");if(sel)sel.value=p;let f=$("solEmpresa");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});f.focus();}}
 function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
 $("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";
 ver("crm-equipos");cargarRutasCRM();cargarProductosCRM();cargarVentasCRM();}
