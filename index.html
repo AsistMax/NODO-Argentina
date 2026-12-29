@@ -217,18 +217,28 @@ button:disabled{opacity:.55;cursor:wait}
 <p>Para empresas con vendedores en la calle: oficina arma las rutas, supervisión controla su equipo y cada vendedor ve su ruta del día.</p>
 <div class="card"><h3>Tu acceso al equipo</h3>
 <label>Empresa</label><input id="eqEmpresa" placeholder="Nombre de tu empresa">
-<label>Ingresás como</label><select id="eqRol"><option value="oficina">Oficina / dueño</option><option value="supervisora">Supervisora</option><option value="vendedor">Vendedor / asesor</option></select>
+<label>Ingresás como</label><select id="eqRol"><option value="oficina">Oficina / dueño</option><option value="supervisora">Supervisora</option><option value="asesor">Asesor</option><option value="cobrador">Cobrador</option><option value="asesor_cobrador">Asesor + Cobrador</option></select>
 <label>Tu nombre</label><input id="eqNombre" placeholder="Ej: Lucas">
 <p><button onclick="cargarRutasCRM()">Ver rutas</button></p><div id="eqResumen"></div></div>
+<div class="card"><h3>Subir cartera desde Excel</h3>
+<p>Arrastrá tu archivo o pegá las filas copiadas de tu Excel. Columnas: cliente, direccion, zona, whatsapp, asesor, cobrador, dia de cobro. La primera fila puede ser el título.</p>
+<input id="eqArchivo" type="file" accept=".csv,.txt,.tsv">
+<label>O pegá acá las filas de tu Excel</label><textarea id="eqPegar" rows="5" placeholder="Comercio Lopez	Av. Belgrano 123	Norte	3834000000	Lucas	Gustavo	lunes"></textarea>
+<p><button onclick="importarExcelCRM()">Subir cartera</button></p><div id="eqImportMsg"></div></div>
+<div class="card"><h3>Panel y configuración de tu empresa</h3>
+<label>Día límite de pago de cada mes</label><input id="eqDiaLimite" type="number" value="10" min="1" max="28">
+<label>Último día de cobranza de la semana</label><select id="eqLimiteSemana"><option>lunes</option><option>martes</option><option>miercoles</option><option selected>jueves</option><option>viernes</option><option>sabado</option></select><label>Filtrar por zona</label><input id="eqFiltroZona" placeholder="Ej: Norte, Sur, Valle Viejo" oninput="cargarRutasCRM()">
+<label>Ver día</label><select id="eqFiltroDia" onchange="cargarRutasCRM()"><option value="">Todos los días</option><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select>
+<p class="caption">Semáforo: verde al día, amarillo pasado el día límite dentro del mes, rojo deuda de mes anterior. El asesor solo ve el color; el cobrador ve el detalle.</p></div>
 <div class="card"><h3>Armar visita de ruta</h3>
-<label>Vendedor / asesor</label><input id="eqVendedor">
+<label>Asesor</label><input id="eqVendedor">
 <label>Supervisora (opcional)</label><input id="eqSupervisora">
 <label>Zona</label><input id="eqZona" placeholder="Ej: Centro, Valle Viejo">
 <label>Fecha</label><input id="eqFecha" type="date">
 <label>Comercio o cliente a visitar</label><input id="eqCliente">
 <label>Dirección</label><input id="eqDireccion">
 <label>WhatsApp</label><input id="eqWa" inputmode="tel">
-<label>Objetivo de altas del día</label><input id="eqObjetivo" type="number" value="25">
+<label>Cobrador de la zona</label><input id="eqCobrador"><label>Día de cobro</label><select id="eqDiaCobro"><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select><label>Objetivo de altas del día</label><input id="eqObjetivo" type="number" value="25">
 <p><button onclick="guardarRutaCRM()">Agregar a la ruta</button></p><div id="eqMsg"></div></div>
 <div class="card"><h3>Ruta y resultados</h3><div id="eqLista"><p>Cargá tu empresa y tocá Ver rutas.</p></div></div></section>
 <section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><p>Desde acá manejás tu cuenta. Elegí qué querés hacer:</p>
@@ -646,17 +656,110 @@ el.innerHTML=lista.length?lista.map(x=>"<div class='card'><p><b>"+x.cliente+"</b
 +"<label>Resultado</label><select id='eqEstado_"+x.id+"'><option value='visitado'>Visitado</option><option value='interesado'>Interesado</option><option value='cliente'>Alta / cliente</option><option value='perdido'>Perdido</option></select>"
 +"<label>Nota de la visita</label><input id='eqNota_"+x.id+"' placeholder='Ej: volver el jueves'>"
 +"<label>Cobró en efectivo $</label><input id='eqCobro_"+x.id+"' type='number' value='0'>"
-+"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> "
++"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> <button onclick=\"noPagoCRM('"+x.id+"')\">No pagó, pasa a mañana</button> "
 +(Number(x.monto_cobrado)&&!x.rendido?"<button onclick=\"rendirRutaCRM('"+x.id+"')\">Marcar rendido</button>":"")
 +(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WhatsApp</a>":"")+"</p></div>").join(""):"<p>No hay visitas en esta ruta todavía. Armá la primera arriba.</p>";}
 async function guardarRutaCRM(){try{if(!$("eqEmpresa").value||!$("eqVendedor").value||!$("eqCliente").value)throw new Error("Completá empresa, vendedor y comercio a visitar.");
-let r={empresa:$("eqEmpresa").value.trim(),vendedor:$("eqVendedor").value,supervisora:$("eqSupervisora").value,zona:$("eqZona").value,fecha:$("eqFecha").value,cliente:$("eqCliente").value,direccion:$("eqDireccion").value,whatsapp:$("eqWa").value,objetivo:Number($("eqObjetivo").value||0),estado:"pendiente"};
+let r={empresa:$("eqEmpresa").value.trim(),vendedor:$("eqVendedor").value,supervisora:$("eqSupervisora").value,zona:$("eqZona").value,fecha:$("eqFecha").value,cliente:$("eqCliente").value,direccion:$("eqDireccion").value,whatsapp:$("eqWa").value,cobrador:$("eqCobrador").value,dia_cobro:$("eqDiaCobro").value,dia_original:$("eqDiaCobro").value,orden:rutasCRM.length+1,objetivo:Number($("eqObjetivo").value||0),estado:"pendiente"};
 try{await post("/api/crm/rutas",r);}catch(e){r.id="local"+Date.now();let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l.push(r);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
 msg("eqMsg","Visita agregada a la ruta.");cargarRutasCRM();}catch(e){msg("eqMsg",e.message,1);}}
-async function actualizarRutaCRM(id){let datos={id:id,estado:$("eqEstado_"+id).value,resultado:$("eqNota_"+id).value,monto_cobrado:Number($("eqCobro_"+id).value||0)};
+async function actualizarRutaCRM(id){let datos={id:id,estado:$("eqEstado_"+id).value,resultado:$("eqNota_"+id).value,monto_cobrado:Number(($("eqCobro_"+id)||{}).value||0)};
 try{await post("/api/crm/rutas/actualizar",datos);}catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,...datos}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
 cargarRutasCRM();}
 async function rendirRutaCRM(id){try{await post("/api/crm/rutas/actualizar",{id:id,rendido:true});}catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,rendido:true}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
 cargarRutasCRM();}
+
+function semaforoCRM(x){let hoy=new Date();let limite=Number(($("eqDiaLimite")||{}).value||10);
+if(x.deuda_estado==="rojo")return["🔴","Cliente con deuda vencida"];
+if(x.deuda_estado==="amarillo")return["🟡","Pasó la fecha límite de este mes"];
+if(x.deuda_estado==="verde"||x.estado==="cliente")return hoy.getDate()>limite&&x.deuda_estado!=="verde"?["🟡","Pasó la fecha límite de este mes"]:["🟢","Cliente al día"];
+return["⚪","Todavía no es cliente"];}
+async function importarExcelCRM(){try{let empresa=$("eqEmpresa").value.trim();if(!empresa)throw new Error("Primero escribí tu empresa arriba.");
+let texto=$("eqPegar").value.trim();let arch=$("eqArchivo").files[0];
+if(arch)texto=await arch.text();
+if(!texto)throw new Error("Arrastrá el archivo o pegá las filas de tu Excel.");
+let lineas=texto.split(/\r?\n/).filter(l=>l.trim());let sep=lineas[0].includes("\t")?"\t":(lineas[0].includes(";")?";":",");
+let filas=lineas.map(l=>l.split(sep).map(c=>c.trim().replace(/^"|"$/g,"")));
+if(/cliente|comercio|nombre/i.test(filas[0][0]))filas.shift();
+let existentes=new Set(rutasCRM.map(x=>(x.whatsapp||"").replace(/\D/g,"")||(x.cliente||"").toLowerCase()));
+let subidos=0,repetidos=0;
+for(let f of filas){let r={empresa:empresa,cliente:f[0]||"",direccion:f[1]||"",zona:f[2]||"",whatsapp:f[3]||"",vendedor:f[4]||$("eqNombre").value||"",cobrador:f[5]||"",dia_cobro:(f[6]||"lunes").toLowerCase(),dia_original:(f[6]||"lunes").toLowerCase(),supervisora:"",fecha:"",objetivo:25,estado:"pendiente",orden:subidos+1};
+if(!r.cliente)continue;let clave=(r.whatsapp||"").replace(/\D/g,"")||r.cliente.toLowerCase();
+if(existentes.has(clave)){repetidos++;continue;}existentes.add(clave);
+try{await post("/api/crm/rutas",r);}catch(e){r.id="local"+Date.now()+subidos;let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l.push(r);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
+subidos++;}
+msg("eqImportMsg","Cartera subida: "+subidos+" clientes"+(repetidos?", "+repetidos+" repetidos no se duplicaron":"")+".");
+$("eqPegar").value="";cargarRutasCRM();}catch(e){msg("eqImportMsg",e.message,1);}}
+async function moverRutaCRM(id,dir){let lista=rutasCRM.slice().sort((a,b)=>(a.orden||0)-(b.orden||0));
+let i=lista.findIndex(x=>x.id===id);let j=i+dir;if(i<0||j<0||j>=lista.length)return;
+let a=lista[i],b=lista[j];let oa=a.orden||i+1,ob=b.orden||j+1;a.orden=ob;b.orden=oa;
+for(let x of[a,b]){try{await post("/api/crm/rutas/actualizar",{id:x.id,orden:x.orden});}catch(e){}}
+let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===a.id?a:x.id===b.id?b:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));
+cargarRutasCRM();}
+async function cambiarDiaCRM(id,dia){try{await post("/api/crm/rutas/actualizar",{id:id,dia_cobro:dia});}catch(e){}
+let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,dia_cobro:dia}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));cargarRutasCRM();}
+async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;let empresa=$("eqEmpresa").value.trim();
+if(!empresa){el.innerHTML="<p>Escribí tu empresa y tocá Ver rutas.</p>";return;}
+try{let d=await api("/api/crm/rutas?empresa="+encodeURIComponent(empresa));rutasCRM=d.rutas||d||[];}catch(e){rutasCRM=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]").filter(x=>x.empresa===empresa);}
+let rol=$("eqRol").value,nombre=$("eqNombre").value.trim().toLowerCase();
+let fz=($("eqFiltroZona").value||"").toLowerCase(),fd=$("eqFiltroDia").value;
+let lista=rutasCRM.filter(x=>{
+let mio=rol==="oficina"||(rol==="supervisora"&&(!nombre||(x.supervisora||"").toLowerCase()===nombre))
+||((rol==="asesor"||rol==="asesor_cobrador")&&(!nombre||(x.vendedor||"").toLowerCase()===nombre))
+||((rol==="cobrador"||rol==="asesor_cobrador")&&(!nombre||(x.cobrador||"").toLowerCase()===nombre));
+return mio&&(!fz||(x.zona||"").toLowerCase().includes(fz))&&(!fd||x.dia_cobro===fd);})
+.sort((a,b)=>(a.orden||0)-(b.orden||0));
+let hechas=lista.filter(x=>x.estado&&x.estado!=="pendiente").length;
+let altas=lista.filter(x=>x.estado==="cliente").length;
+let cobrado=lista.reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+let pendiente=lista.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+let objetivo=Math.max(0,...lista.map(x=>Number(x.objetivo||0)));
+let esCobrador=rol==="cobrador"||rol==="asesor_cobrador"||rol==="oficina"||rol==="supervisora";
+$("eqResumen").innerHTML="<p>Clientes en tu zona: <b>"+lista.length+"</b> · Visitas: <b>"+hechas+"</b> · Altas: <b>"+altas+(objetivo?" de "+objetivo:"")+"</b>"
++(esCobrador?" · Cobrado: <b>"+pesos(cobrado)+"</b> · Pendiente de rendir: <b>"+pesos(pendiente)+"</b>":"")+"</p>";
+el.innerHTML=lista.length?lista.map(x=>{let sem=semaforoCRM(x);return "<div class='card'><p>"+sem[0]+" <b>"+x.cliente+"</b> · "+sem[1]+"<br>"
++(x.zona?"Zona "+x.zona+" · ":"")+(x.dia_cobro?"Cobro "+x.dia_cobro+" · ":"")+(x.direccion||"")
++(x.dia_original&&x.dia_original!==x.dia_cobro?"<br><b>Pendiente desde el "+x.dia_original+"</b>":"")+(esCobrador?resumenHistorialCRM(x):"")+"<br>Asesor: "+(x.vendedor||"-")+(x.cobrador?" · Cobrador de la zona: "+x.cobrador:"")
++"<br>Estado: <b>"+({pendiente:"Pendiente",visitado:"Visitado",interesado:"Interesado",cliente:"Alta / cliente",perdido:"Perdido"}[x.estado]||x.estado)+"</b>"
++(x.resultado?" · "+x.resultado:"")
++(esCobrador&&Number(x.monto_cobrado)?"<br>Cobró "+pesos(x.monto_cobrado)+(x.rendido?" · Rendido":" · <b>Pendiente de rendir</b>"):"")+"</p>"
++"<p><button onclick=\"moverRutaCRM('"+x.id+"',-1)\">↑ Subir en la ruta</button> <button onclick=\"moverRutaCRM('"+x.id+"',1)\">↓ Bajar</button> "
++"<select onchange=\"cambiarDiaCRM('"+x.id+"',this.value)\">"+["lunes","martes","miercoles","jueves","viernes","sabado"].map(d=>"<option "+(x.dia_cobro===d?"selected":"")+">"+d+"</option>").join("")+"</select></p>"
++"<label>Resultado</label><select id='eqEstado_"+x.id+"'><option value='visitado'>Visitado</option><option value='interesado'>Interesado</option><option value='cliente'>Alta / cliente</option><option value='perdido'>Perdido</option></select>"
++"<label>Nota</label><input id='eqNota_"+x.id+"' placeholder='Ej: volver el jueves'>"
++(esCobrador?"<label>Cobró en efectivo $</label><input id='eqCobro_"+x.id+"' type='number' value='0'>":"")
++"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> <button onclick=\"noPagoCRM('"+x.id+"')\">No pagó, pasa a mañana</button> "
++(esCobrador&&Number(x.monto_cobrado)&&!x.rendido?"<button onclick=\"rendirRutaCRM('"+x.id+"')\">Marcar rendido</button>":"")
++(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WhatsApp</a>":"")
++(x.direccion?" <a href='https://www.google.com/maps/search/"+encodeURIComponent(x.direccion)+"' target='_blank'>Cómo llegar</a>":"")+"</p></div>";}).join("")
+:"<p>No hay clientes en esta zona/día. Subí tu cartera desde Excel o armá una visita.</p>";}
+
+const DIAS_CRM=["lunes","martes","miercoles","jueves","viernes","sabado"];
+function historialCRM(x){try{return JSON.parse(x.historial||"[]")}catch(e){return[]}}
+function resumenHistorialCRM(x){let h=historialCRM(x);if(!h.length)return"";
+let punt=h.filter(p=>p.atraso===0).length,atr=h.filter(p=>p.atraso>0);
+let prom=atr.length?(atr.reduce((a,p)=>a+p.atraso,0)/atr.length).toFixed(1):0;
+let cal=atr.length===0?"Puntual":(prom<=1?"Atraso leve":"Paga con atraso");
+return "<br>Historial: "+h.length+" cobros · "+punt+" puntuales · "+atr.length+" con atraso"+(atr.length?" (promedio "+prom+" días)":"")+" · <b>"+cal+"</b>"
++"<br>Último cobro: "+h[h.length-1].fecha+" "+h[h.length-1].hora+" · "+pesos(h[h.length-1].monto);}
+async function guardarCambiosRutaCRM(id,cambios){try{await post("/api/crm/rutas/actualizar",{id:id,...cambios});}catch(e){}
+let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,...cambios}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));
+rutasCRM=rutasCRM.map(x=>x.id===id?{...x,...cambios}:x);}
+async function noPagoCRM(id){let x=rutasCRM.find(r=>r.id===id);if(!x)return;
+let limite=DIAS_CRM.indexOf(($("eqLimiteSemana")||{}).value||"jueves");
+let actual=DIAS_CRM.indexOf(x.dia_cobro||"lunes");
+if(actual>=limite){await guardarCambiosRutaCRM(id,{deuda_estado:"amarillo",resultado:"No pagó: queda en atraso hasta la semana siguiente"});
+alert("Llegó al límite semanal de cobranza. Queda marcado en atraso hasta la semana siguiente.");}
+else{await guardarCambiosRutaCRM(id,{dia_original:x.dia_original||x.dia_cobro,dia_cobro:DIAS_CRM[actual+1],resultado:"No pagó, pasa al "+DIAS_CRM[actual+1]});}
+cargarRutasCRM();}
+const _actualizarRutaCRM=actualizarRutaCRM;
+actualizarRutaCRM=async function(id){let x=rutasCRM.find(r=>r.id===id);
+let monto=Number(($("eqCobro_"+id)||{}).value||0);
+await _actualizarRutaCRM(id);
+if(x&&monto>0){let ahora=new Date();
+let atraso=Math.max(0,DIAS_CRM.indexOf(x.dia_cobro||"lunes")-DIAS_CRM.indexOf(x.dia_original||x.dia_cobro||"lunes"));
+let h=historialCRM(x);h.push({fecha:ahora.toLocaleDateString("es-AR"),hora:ahora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),monto:monto,dia_original:x.dia_original||x.dia_cobro,dia_cobrado:x.dia_cobro,atraso:atraso});
+await guardarCambiosRutaCRM(id,{historial:JSON.stringify(h),dia_cobro:x.dia_original||x.dia_cobro,deuda_estado:atraso?"amarillo":"verde"});
+cargarRutasCRM();}};
 </script>
 </body></html>

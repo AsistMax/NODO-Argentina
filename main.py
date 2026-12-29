@@ -415,14 +415,14 @@ async def guardar_tarea_crm(d:TareaCRM): return await insertar("crm_tareas",{"id
 async def ver_tareas_crm(propietario_id:str=""):
     q=f"?select=*&propietario_id=eq.{propietario_id}&order=fecha.asc&limit=500" if propietario_id else "?select=*&order=fecha.asc&limit=500"
     return {"tareas":await listar("crm_tareas",q)}
-class RutaCRM(BaseModel): empresa:str; vendedor:str; supervisora:str=""; zona:str=""; fecha:str=""; cliente:str; direccion:str=""; whatsapp:str=""; objetivo:int=0; estado:str="pendiente"
+class RutaCRM(BaseModel): empresa:str; vendedor:str=""; cobrador:str=""; supervisora:str=""; zona:str=""; fecha:str=""; cliente:str; direccion:str=""; whatsapp:str=""; objetivo:int=0; estado:str="pendiente"; dia_cobro:str="lunes"; dia_original:str=""; orden:int=0; deuda_estado:str=""; historial:str=""
 @app.post("/api/crm/rutas")
 async def guardar_ruta_crm(d:RutaCRM): return await insertar("crm_rutas",{"id":str(uuid.uuid4()),**d.dict(),"resultado":"","monto_cobrado":0,"rendido":False,"created_at":now()})
 @app.get("/api/crm/rutas")
 async def ver_rutas_crm(empresa:str=""):
     q=f"?select=*&empresa=eq.{empresa}&order=fecha.asc,created_at.asc&limit=1000" if empresa else "?select=*&order=fecha.asc&limit=1000"
     return {"rutas":await listar("crm_rutas",q)}
-class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False
+class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False; dia_cobro:str=""; orden:int=0; deuda_estado:str=""; cobrador:str=""; dia_original:str=""; historial:str=""
 @app.post("/api/crm/rutas/actualizar")
 async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     cambios={}
@@ -430,5 +430,11 @@ async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     if d.resultado: cambios["resultado"]=d.resultado
     if d.monto_cobrado: cambios["monto_cobrado"]=d.monto_cobrado
     if d.rendido: cambios["rendido"]=True
+    if d.dia_cobro: cambios["dia_cobro"]=d.dia_cobro
+    if d.orden: cambios["orden"]=d.orden
+    if d.deuda_estado: cambios["deuda_estado"]=d.deuda_estado
+    if d.cobrador: cambios["cobrador"]=d.cobrador
+    if d.dia_original: cambios["dia_original"]=d.dia_original
+    if d.historial: cambios["historial"]=d.historial
     if cambios: await sb("PATCH","crm_rutas",cambios,f"?id=eq.{d.id}")
     return {"ok":True}
