@@ -454,6 +454,14 @@ async def ver_productos_crm(empresa:str=""):
 class VentaCRM(BaseModel): empresa:str; cliente:str; producto:str; codigo:str=""; cantidad:int=1; total:float=0; anticipo:float=0; saldo:float=0; cuotas:str="[]"; dia_cobro:str="lunes"; asesor:str=""; zona:str=""; cobrador:str=""
 @app.post("/api/crm/ventas")
 async def guardar_venta_crm(d:VentaCRM): return await insertar("crm_ventas",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+class ActualizarVentaCRM(BaseModel): id:str; cuotas:str=""; saldo:float=-1
+@app.post("/api/crm/ventas/actualizar")
+async def actualizar_venta_crm(d:ActualizarVentaCRM):
+    cambios={}
+    if d.cuotas: cambios["cuotas"]=d.cuotas
+    if d.saldo>=0: cambios["saldo"]=d.saldo
+    if cambios: await sb("PATCH","crm_ventas",cambios,f"?id=eq.{d.id}")
+    return {"ok":True}
 @app.get("/api/crm/ventas")
 async def ver_ventas_crm(empresa:str=""):
     q=f"?select=*&empresa=eq.{empresa}&order=created_at.desc&limit=1000" if empresa else "?select=*&limit=1000"

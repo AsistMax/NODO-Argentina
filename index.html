@@ -287,6 +287,8 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <label>Día límite de pago de cada mes</label><input id="eqDiaLimite" type="number" value="10" min="1" max="28">
 <label>Último día de cobranza de la semana</label><select id="eqLimiteSemana"><option>lunes</option><option>martes</option><option>miercoles</option><option selected>jueves</option><option>viernes</option><option>sabado</option></select><label>Filtrar por zona</label><input id="eqFiltroZona" placeholder="Ej: Norte, Sur, Valle Viejo" oninput="cargarRutasCRM()">
 <label>Ver día</label><select id="eqFiltroDia" onchange="cargarRutasCRM()"><option value="">Todos los días</option><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select>
+<label>Interés por atraso: % mensual (0 = sin interés)</label><input id="eqInteres" type="number" value="0" min="0" step="0.1" onchange="guardarConfigInteres()">
+<label>Días de gracia antes de cobrar interés</label><input id="eqGracia" type="number" value="0" min="0" onchange="guardarConfigInteres()">
 <p class="caption">Semáforo: verde al día, amarillo pasado el día límite dentro del mes, rojo deuda de mes anterior. El asesor solo ve el color; el cobrador ve el detalle.</p></div>
 <div class="card"><h3>Productos: subir desde Excel</h3>
 <p>Columnas: codigo, producto, precio, costo, stock, imagen (opcional). Pegá las filas de tu Excel o subí el archivo. La imagen es opcional: si la cargás, el asesor muestra el catálogo en la calle.</p>
@@ -955,8 +957,8 @@ for(let x of rutasCRM.filter(x=>Number(x.monto_cobrado)&&!x.rendido))await guard
 msg("rendMsg","Rendición registrada: "+pesos(total)+" ("+detalle.map(d=>d.cantidad+" de "+pesos(d.billete)).join(", ")
 +(r.transferencia?"; transferencia "+pesos(r.transferencia):"")+").");
 cargarRutasCRM();cargarPanelCentral();}
-const _cargarRutasCRMOrg=cargarRutasCRM;
-cargarRutasCRM=async function(){await _cargarRutasCRMOrg();cargarPanelCentral();};
+const _cargarRutasCRM=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRM();cargarPanelCentral();};
 
 function configRanking(){let empresa=$("eqEmpresa").value.trim();
 try{return JSON.parse(localStorage.getItem("nodo_cfg_ranking_"+empresa)||"{}")}catch(e){return{}}}
@@ -1152,10 +1154,69 @@ const _aplicarVistaCRM=aplicarVistaCRM;
 aplicarVistaCRM=function(){_aplicarVistaCRM();
 if(esRolCalleCRM()&&["panel","rankings","cartera","configuracion","productos"].includes(vistaCRMActual))
 mostrarVistaCRM("acceso");};
-const _cargarRutasCRM=cargarRutasCRM;
-cargarRutasCRM=async function(){await _cargarRutasCRM();
+const _cargarRutasCRM2=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRM2();
 if($("eqEmpresa").value.trim()&&vistaCRMActual==="acceso")
 mostrarVistaCRM(esRolCalleCRM()?"ruta":"panel");};
 document.addEventListener("DOMContentLoaded",reorganizarCRM);
+
+function configInteres(){let empresa=$("eqEmpresa").value.trim();
+try{return JSON.parse(localStorage.getItem("nodo_cfg_interes_"+empresa)||"{}")}catch(e){return{}}}
+function guardarConfigInteres(){let empresa=$("eqEmpresa").value.trim();if(!empresa)return;
+localStorage.setItem("nodo_cfg_interes_"+empresa,JSON.stringify(
+{interes:Number($("eqInteres").value||0),gracia:Number($("eqGracia").value||0)}));
+cargarVentasCRM();}
+function aplicarConfigInteres(){let c=configInteres();
+if($("eqInteres"))$("eqInteres").value=c.interes||0;
+if($("eqGracia"))$("eqGracia").value=c.gracia||0;}
+function interesCuotaCRM(c){if(c.pagada)return 0;let cfg=configInteres();
+let dias=Math.max(0,diasMoraCRM(c)-(cfg.gracia||0));
+return Math.round(Number(c.monto||0)*(cfg.interes||0)/100*dias/30);}
+function restoCuotaCRM(c){return Math.max(0,Number(c.monto||0)+interesCuotaCRM(c)-Number(c.pagado_acum||0));}
+const _cargarVentasCRM=cargarVentasCRM;
+cargarVentasCRM=async function(){aplicarConfigInteres();await _cargarVentasCRM();
+let rol=$("eqRol").value;if(rol==="asesor")return;
+let el=$("ventaLista");if(!el||!ventasCRM.length)return;
+el.innerHTML=ventasCRM.map(v=>{let cs=cuotasVentaCRM(v);
+let saldo=cs.filter(c=>!c.pagada).reduce((a,c)=>a+Math.max(0,Number(c.monto||0)-Number(c.pagado_acum||0)),0);
+return "<div class='card'><p><b>"+v.cliente+"</b> · "+v.producto+"<br>Total "+pesos(v.total)
++" · Anticipo "+pesos(v.anticipo||0)+" · <b>Saldo "+pesos(saldo)+"</b>"
++"<br>Cobrador de la zona: "+(v.cobrador||"-")+" · Día "+(v.dia_cobro||"")+"</p>"
++cs.map((c,i)=>{let dias=diasMoraCRM(c),interes=interesCuotaCRM(c),resto=restoCuotaCRM(c);
+return "<p>Cuota "+c.n+" de "+cs.length+" · Vence "+c.vence+" · "+pesos(c.monto)
++(c.pagada?" · <b>Pagada</b>"+(c.pago?" el "+c.pago:"")
+:dias>0?" · <b style='color:#c0392b'>Vencida hace "+dias+" día(s)</b> ("+tramoMoraCRM(dias)+")"
++(interes?" · Interés "+pesos(interes):""):" · Por vencer")
++(!c.pagada&&Number(c.pagado_acum)?" · Pagado a cuenta "+pesos(c.pagado_acum):"")
++(!c.pagada?"<br><b>A cobrar: "+pesos(resto)+"</b> "
++"<input id='pago_"+v.id+"_"+i+"' type='number' value='"+resto+"' style='width:130px;display:inline-block'> "
++"<button onclick=\"cobrarCuotaCRM('"+v.id+"',"+i+")\">Cobrar</button>":"")+"</p>";}).join("")
++"<div id='ventaMsg_"+v.id+"'></div></div>";}).join("");};
+async function cobrarCuotaCRM(ventaId,i){let v=ventasCRM.find(x=>x.id===ventaId);if(!v)return;
+let cs=cuotasVentaCRM(v),c=cs[i];if(!c||c.pagada)return;
+let pago=Number(($("pago_"+ventaId+"_"+i)||{}).value||0);
+if(pago<=0){msg("ventaMsg_"+ventaId,"Escribí el monto cobrado.",1);return;}
+let resto=restoCuotaCRM(c),ahora=new Date();
+c.pagado_acum=Number(c.pagado_acum||0)+Math.min(pago,resto);
+if(c.pagado_acum>=Number(c.monto||0)+interesCuotaCRM(c)-0.5){c.pagada=true;
+c.pago=ahora.toLocaleDateString("es-AR");}
+let saldo=cs.filter(x=>!x.pagada).reduce((a,x)=>a+Math.max(0,Number(x.monto||0)-Number(x.pagado_acum||0)),0);
+try{await post("/api/crm/ventas/actualizar",{id:ventaId,cuotas:JSON.stringify(cs),saldo:saldo});}
+catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_ventas")||"[]");
+l=l.map(x=>x.id===ventaId?{...x,cuotas:JSON.stringify(cs),saldo:saldo}:x);
+localStorage.setItem("nodo_crm_ventas",JSON.stringify(l));}
+let ruta=rutasCRM.find(x=>(x.cliente||"").toLowerCase()===(v.cliente||"").toLowerCase());
+if(ruta){let h=historialCRM(ruta);
+h.push({fecha:ahora.toLocaleDateString("es-AR"),
+hora:ahora.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),
+monto:pago,dia_original:ruta.dia_original||ruta.dia_cobro,dia_cobrado:ruta.dia_cobro,
+atraso:Math.max(0,diasMoraCRM(c))});
+await guardarCambiosRutaCRM(ruta.id,{historial:JSON.stringify(h),
+monto_cobrado:Number(ruta.monto_cobrado||0)+pago,rendido:false,
+deuda_estado:saldo>0?(diasMoraCRM(c)>0?"amarillo":"verde"):"verde"});}
+await cargarVentasCRM();cargarPanelCentral();
+let el=$("ventaMsg_"+ventaId);
+if(el)msg("ventaMsg_"+ventaId,c.pagada?"Cuota "+c.n+" pagada. Queda sin rendir hasta la rendición."
+:"Pago a cuenta registrado. Resta "+pesos(restoCuotaCRM(c))+" de esta cuota.");}
 </script>
 </body></html>
