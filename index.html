@@ -317,6 +317,21 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <label>Cobrador de la zona</label><input id="eqCobrador"><label>Día de cobro</label><select id="eqDiaCobro"><option>lunes</option><option>martes</option><option>miercoles</option><option>jueves</option><option>viernes</option><option>sabado</option></select><label>Objetivo de altas del día</label><input id="eqObjetivo" type="number" value="25">
 <p><button onclick="guardarRutaCRM()">Agregar a la ruta</button></p><div id="eqMsg"></div></div>
 <div class="card"><h3>Ruta y resultados</h3><div id="eqLista"><p>Cargá tu empresa y tocá Ver rutas.</p></div></div></section>
+<section id="crm-venta"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p>
+<h2>NODO CRM para empresas con equipo en la calle</h2>
+<p>Si tu empresa vende y cobra en la calle, NODO ordena todo el circuito: rutas por zona y día, venta en cuotas, cobranza con semáforo, mora, promesas de pago, tareas, rendición del efectivo y rankings del equipo. Oficina ve todo junto; cada vendedor ve solo su ruta.</p>
+<div class="card"><h3>Plan Equipo: $49.900 por mes</h3><p>Hasta 5 personas en el equipo. Rutas, cartera desde Excel, venta en cuotas, cobranza, tareas y rendición.</p></div>
+<div class="card"><h3>Plan Empresa: $89.900 por mes</h3><p>Hasta 15 personas. Todo el Plan Equipo, más panel central con gráfico, pipeline, mora por antigüedad, rankings configurables y catálogo de productos.</p></div>
+<div class="card"><h3>Plan Corporativo: $149.900 por mes</h3><p>Hasta 40 personas. Todo el Plan Empresa, para equipos grandes o varias sucursales.</p></div>
+<div class="card"><h3>Puesta en marcha: $99.900 por única vez</h3><p>Cargamos tu cartera y tus productos desde tu Excel, armamos zonas y días de cobro, y capacitamos a tu equipo. Las imágenes de productos se cotizan aparte según cantidad.</p></div>
+<div class="card"><h3>Pedí el CRM para tu empresa</h3>
+<label>Empresa</label><input id="solEmpresa" placeholder="Nombre de tu empresa">
+<label>Rubro</label><select id="solRubro"><option>Equipamiento comercial</option><option>Electrodomésticos</option><option>Distribuidora</option><option>Muebles</option><option>Otro</option></select>
+<label>¿Cuántas personas venden o cobran en la calle?</label><input id="solVendedores" type="number" min="1">
+<label>Tu WhatsApp</label><input id="solWa" placeholder="Ej: 3834000000">
+<label>Ciudad</label><input id="solCiudad" placeholder="Ej: San Fernando del Valle de Catamarca">
+<label>Plan que te interesa</label><select id="solPlan"><option>Equipo $49.900</option><option>Empresa $89.900</option><option>Corporativo $149.900</option><option>No sé, quiero que me asesoren</option></select>
+<p><button onclick="pedirCRM()">Enviar pedido</button></p><div id="solMsg"></div></div></section>
 <section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><p>Desde acá manejás tu cuenta. Elegí qué querés hacer:</p>
 <div class="acciones">
 <button class="accion" onclick="ver('servicios')"><b>Servicios y promos</b><span>Publicá la promo del día y buscá comercios.</span></button>
@@ -1154,8 +1169,8 @@ const _aplicarVistaCRM=aplicarVistaCRM;
 aplicarVistaCRM=function(){_aplicarVistaCRM();
 if(esRolCalleCRM()&&["panel","rankings","cartera","configuracion","productos"].includes(vistaCRMActual))
 mostrarVistaCRM("acceso");};
-const _cargarRutasCRM2=cargarRutasCRM;
-cargarRutasCRM=async function(){await _cargarRutasCRM2();
+const _cargarRutasCRMOrg=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRMOrg();
 if($("eqEmpresa").value.trim()&&vistaCRMActual==="acceso")
 mostrarVistaCRM(esRolCalleCRM()?"ruta":"panel");};
 document.addEventListener("DOMContentLoaded",reorganizarCRM);
@@ -1218,5 +1233,94 @@ await cargarVentasCRM();cargarPanelCentral();
 let el=$("ventaMsg_"+ventaId);
 if(el)msg("ventaMsg_"+ventaId,c.pagada?"Cuota "+c.n+" pagada. Queda sin rendir hasta la rendición."
 :"Pago a cuenta registrado. Resta "+pesos(restoCuotaCRM(c))+" de esta cuota.");}
+
+let tareasCRM=[];
+function armarTareasCRM(){let sec=$("crm-equipos");if(!sec||$("vistaTareas"))return;
+let card=document.createElement("div");card.className="card";card.id="vistaTareas";card.dataset.vista="tareas";
+card.style.display="none";
+card.innerHTML="<h3>Tareas y próxima acción</h3>"
++"<p>Lo que cada uno tiene que hacer y cuándo. Nada queda en la memoria de nadie.</p>"
++"<label>Cliente</label><input id='tarCliente' list='tarClientes' placeholder='Nombre del cliente'><datalist id='tarClientes'></datalist>"
++"<label>Qué hay que hacer</label><select id='tarTipo'><option>Visitar</option><option>Cobrar</option>"
++"<option>Llamar</option><option>WhatsApp</option><option>Entregar</option><option>Otro</option></select>"
++"<label>Fecha</label><input id='tarFecha' type='date'>"
++"<label>Responsable</label><input id='tarResponsable' placeholder='Quién lo hace'>"
++"<label>Nota</label><input id='tarNota' placeholder='Ej: pasa a las 10, llevar recibo'>"
++"<p><button onclick='crearTareaCRM()'>Agregar tarea</button></p><div id='tarMsg'></div>"
++"<div id='tarLista'></div>";
+sec.appendChild(card);
+let nav=$("crmNav");if(nav){let b=document.createElement("button");
+b.dataset.calle="1";b.dataset.vista="tareas";b.textContent="Tareas";
+b.onclick=()=>mostrarVistaCRM("tareas");nav.appendChild(b);}}
+async function cargarTareasCRM(){let empresa=$("eqEmpresa").value.trim();if(!empresa||!$("tarLista"))return;
+try{let d=await api("/api/crm/equipo-tareas?empresa="+encodeURIComponent(empresa));tareasCRM=d.tareas||[];}
+catch(e){tareasCRM=JSON.parse(localStorage.getItem("nodo_crm_tareas")||"[]").filter(x=>x.empresa===empresa);}
+$("tarClientes").innerHTML=[...new Set(rutasCRM.map(x=>x.cliente))].map(c=>"<option value='"+c+"'>").join("");
+if(!$("tarResponsable").value)$("tarResponsable").value=$("eqNombre").value||"";
+let hoy=new Date();hoy.setHours(0,0,0,0);
+let nombre=($("eqNombre").value||"").trim().toLowerCase();
+let pend=tareasCRM.filter(t=>t.estado!=="hecha")
+.filter(t=>!esRolCalleCRM()||!nombre||(t.responsable||"").toLowerCase()===nombre);
+let grupo=t=>{let f=new Date((t.fecha||"")+"T00:00:00");
+return !t.fecha||isNaN(f)?2:f<hoy?0:f.getTime()===hoy.getTime()?1:2;};
+let titulos=["Vencidas","Para hoy","Próximas"];
+$("tarLista").innerHTML=pend.length?titulos.map((tit,g)=>{
+let lista=pend.filter(t=>grupo(t)===g).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||""));
+if(!lista.length)return "";
+return "<h4>"+tit+" ("+lista.length+")</h4>"+lista.map(t=>{
+let ruta=rutasCRM.find(x=>(x.cliente||"").toLowerCase()===(t.cliente||"").toLowerCase());
+let wa=ruta&&ruta.whatsapp?" <a href='https://wa.me/54"+String(ruta.whatsapp).replace(/\D/g,"")+"' target='_blank'><button>WhatsApp</button></a>":"";
+return "<div class='card'><p><b>"+t.tipo+"</b> · "+t.cliente
++(t.fecha?" · "+t.fecha.split("-").reverse().join("/"):"")
++(g===0?" · <b style='color:#c0392b'>Vencida</b>":"")
++"<br>Responsable: "+(t.responsable||"-")+(t.nota?"<br>"+t.nota:"")+"</p>"
++"<p><button onclick=\"completarTareaCRM('"+t.id+"')\">Hecha</button>"+wa+"</p></div>";}).join("");
+}).join(""):"<p>Sin tareas pendientes. Todo hecho.</p>";}
+async function crearTareaCRM(){let empresa=$("eqEmpresa").value.trim();
+let cliente=$("tarCliente").value.trim(),fecha=$("tarFecha").value;
+if(!empresa){msg("tarMsg","Primero escribí tu empresa en Acceso.",1);return;}
+if(!cliente||!fecha){msg("tarMsg","Cargá cliente y fecha.",1);return;}
+let t={empresa:empresa,cliente:cliente,tipo:$("tarTipo").value,fecha:fecha,
+responsable:$("tarResponsable").value.trim(),nota:$("tarNota").value.trim()};
+try{await post("/api/crm/equipo-tareas",t);}
+catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_tareas")||"[]");
+l.push({...t,id:"local"+Date.now(),estado:"pendiente"});
+localStorage.setItem("nodo_crm_tareas",JSON.stringify(l));}
+$("tarCliente").value="";$("tarNota").value="";
+msg("tarMsg","Tarea agregada.");cargarTareasCRM();}
+async function completarTareaCRM(id){
+try{await post("/api/crm/equipo-tareas/actualizar",{id:id,estado:"hecha"});}
+catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_tareas")||"[]");
+l=l.map(x=>x.id===id?{...x,estado:"hecha"}:x);
+localStorage.setItem("nodo_crm_tareas",JSON.stringify(l));}
+cargarTareasCRM();}
+const _mostrarVistaCRM=mostrarVistaCRM;
+mostrarVistaCRM=function(v){_mostrarVistaCRM(v);if(v==="tareas")cargarTareasCRM();};
+const _guardarPromesaCRM=guardarPromesaCRM;
+guardarPromesaCRM=async function(id){await _guardarPromesaCRM(id);
+let fecha=$("promFecha_"+id).value;if(!fecha)return;
+let x=rutasCRM.find(r=>r.id===id);if(!x)return;
+try{await post("/api/crm/equipo-tareas",{empresa:$("eqEmpresa").value.trim(),cliente:x.cliente,
+tipo:"Cobrar",fecha:fecha,responsable:$("eqNombre").value.trim(),
+nota:"Promesa de pago "+pesos(Number($("promMonto_"+id).value||0))});}catch(e){}};
+document.addEventListener("DOMContentLoaded",armarTareasCRM);
+
+async function pedirCRM(){let empresa=$("solEmpresa").value.trim(),wa=$("solWa").value.trim();
+if(!empresa||!wa){msg("solMsg","Completá empresa y WhatsApp para poder contactarte.",1);return;}
+let d={empresa:empresa,rubro:$("solRubro").value,vendedores:Number($("solVendedores").value||0),
+whatsapp:wa,ciudad:$("solCiudad").value.trim(),plan:$("solPlan").value};
+try{await post("/api/crm/solicitudes",d);}catch(e){}
+let texto=encodeURIComponent("Hola NODO, quiero el CRM para mi empresa. Empresa: "+d.empresa
++" · Rubro: "+d.rubro+" · Equipo en la calle: "+d.vendedores+" · Ciudad: "+d.ciudad
++" · Plan: "+d.plan);
+$("solMsg").innerHTML="<p>Pedido registrado. Tocá para confirmarlo por WhatsApp: "
++"<a href='https://wa.me/5493834607740?text="+texto+"' target='_blank'><button>Confirmar por WhatsApp</button></a></p>";}
+document.addEventListener("DOMContentLoaded",()=>{
+let g=document.querySelector("#gestion .acciones, #gestion .grid, #gestion");
+let btn=document.createElement("button");btn.className="accion";
+btn.innerHTML="<b>NODO CRM para tu empresa</b><span>Planes para equipos de venta y cobranza en la calle.</span>";
+btn.onclick=()=>ver("crm-venta");
+let ref=[...document.querySelectorAll("#gestion button")].find(b=>b.textContent.includes("CRM equipos"));
+if(ref&&ref.parentNode)ref.parentNode.insertBefore(btn,ref.nextSibling);});
 </script>
 </body></html>

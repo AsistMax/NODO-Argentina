@@ -411,7 +411,7 @@ async def ver_clientes_crm(propietario_id:str=""):
 class TareaCRM(BaseModel): propietario_id:str; texto:str; fecha:str=""
 @app.post("/api/crm/tareas")
 async def guardar_tarea_crm(d:TareaCRM): return await insertar("crm_tareas",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
-@app.get("/api/crm/tareas")
+@app.get("/api/crm/equipo-tareas")
 async def ver_tareas_crm(propietario_id:str=""):
     q=f"?select=*&propietario_id=eq.{propietario_id}&order=fecha.asc&limit=500" if propietario_id else "?select=*&order=fecha.asc&limit=500"
     return {"tareas":await listar("crm_tareas",q)}
@@ -462,6 +462,20 @@ async def actualizar_venta_crm(d:ActualizarVentaCRM):
     if d.saldo>=0: cambios["saldo"]=d.saldo
     if cambios: await sb("PATCH","crm_ventas",cambios,f"?id=eq.{d.id}")
     return {"ok":True}
+class TareaCRM(BaseModel): empresa:str; cliente:str; tipo:str="Visitar"; fecha:str=""; responsable:str=""; nota:str=""
+@app.post("/api/crm/equipo-tareas")
+async def crear_tarea_crm(d:TareaCRM): return await insertar("crm_tareas_equipo",{"id":str(uuid.uuid4()),**d.dict(),"estado":"pendiente","created_at":now()})
+@app.get("/api/crm/tareas")
+async def ver_tareas_crm(empresa:str=""):
+    q=f"?select=*&empresa=eq.{empresa}&order=fecha.asc&limit=1000" if empresa else "?select=*&order=fecha.asc&limit=1000"
+    return {"tareas":await listar("crm_tareas",q)}
+class ActualizarTareaCRM(BaseModel): id:str; estado:str="hecha"
+@app.post("/api/crm/equipo-tareas/actualizar")
+async def actualizar_tarea_crm(d:ActualizarTareaCRM):
+    await sb("PATCH","crm_tareas_equipo",{"estado":d.estado},f"?id=eq.{d.id}"); return {"ok":True}
+class SolicitudCRM(BaseModel): empresa:str; rubro:str=""; vendedores:int=0; whatsapp:str=""; ciudad:str=""; plan:str=""
+@app.post("/api/crm/solicitudes")
+async def crear_solicitud_crm(d:SolicitudCRM): return await insertar("crm_solicitudes",{"id":str(uuid.uuid4()),**d.dict(),"estado":"nueva","created_at":now()})
 @app.get("/api/crm/ventas")
 async def ver_ventas_crm(empresa:str=""):
     q=f"?select=*&empresa=eq.{empresa}&order=created_at.desc&limit=1000" if empresa else "?select=*&limit=1000"
