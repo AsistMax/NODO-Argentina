@@ -67,6 +67,21 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
  body.crm-calle #crmNav{flex-direction:row;background:#f4f9fd}
  body.crm-calle #crmNav button{color:#0b4f82}
 }
+
+#panelCentral{background:transparent;border:0;box-shadow:none;padding:0}
+#panelCentral>h3{font-size:26px;color:#0b4f82;margin:6px 0 4px}
+#panelCentral>h4{font-size:18px;color:#0b4f82;margin:22px 0 0;background:#fff;border:1px solid #dbeaf7;border-bottom:0;border-radius:16px 16px 0 0;padding:14px 16px 6px}
+#graficoVC,#pipelineCRM,#moraCRM,#rankVentas,#rankCobranza,#controlRegistros{background:#fff;border:1px solid #dbeaf7;border-top:0;border-radius:0 0 16px 16px;padding:10px 16px 16px;box-shadow:0 4px 18px rgba(20,90,150,.06)}
+.kpi{background:#fff;border:1px solid #dbeaf7;border-top:4px solid #1479c9;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(20,90,150,.07);color:#456;font-size:14px}
+.kpi:nth-child(2){border-top-color:#39a96b}.kpi:nth-child(3){border-top-color:#0b4f82}.kpi:nth-child(4){border-top-color:#e8a13a}
+.kpi b{font-size:30px;margin-top:6px}
+.rankFila{padding:10px 0;border-bottom:1px solid #e6f0f8}.rankFila:last-child{border-bottom:0}
+.rankBarra{height:8px;background:#e8f4fc;border-radius:99px;margin-top:7px;overflow:hidden}
+.rankBarra i{display:block;height:100%;background:#1479c9;border-radius:99px}
+#rankCobranza .rankBarra i{background:#39a96b}
+.rankPos{display:inline-block;background:#0b4f82;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;font-weight:bold;margin-right:8px}
+@media(min-width:900px){#crmNav{box-shadow:0 8px 24px rgba(11,79,130,.25)}#crmNav button{padding:12px 14px;border-radius:10px}}
+@media(max-width:640px){.kpi b{font-size:24px}#panelCentral>h3{font-size:22px}}
 </style></head><body>
 <header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
@@ -931,8 +946,10 @@ if(p==="mes")return f.getMonth()===hoy.getMonth()&&f.getFullYear()===hoy.getFull
 return (hoy-f)/86400000<=7;}
 function tablaRankingCRM(filas,extra){if(!filas.length)return"<p>Todavía sin datos en el período.</p>";
 let total=filas.reduce((a,f)=>a+f.monto,0);
+let max=Math.max(1,...filas.map(f=>f.monto));
 return "<p><b>Total del período: "+pesos(total)+"</b></p>"+filas.map((f,i)=>
-"<p>"+(i+1)+". <b>"+f.nombre+"</b> · "+pesos(f.monto)+(extra?extra(f):"")+"</p>").join("");}
+"<div class='rankFila'><span class='rankPos'>"+(i+1)+"</span><b>"+f.nombre+"</b> · "+pesos(f.monto)+(extra?extra(f):"")
++"<div class='rankBarra'><i style='width:"+Math.max(3,Math.round(f.monto/max*100))+"%'></i></div></div>").join("");}
 async function cargarPanelCentral(){let empresa=$("eqEmpresa").value.trim();
 if(empresa&&!ventasCRM.length)await cargarVentasCRM();
 let ventas={};ventasCRM.filter(v=>enPeriodoCRM(v.created_at)).forEach(v=>{
@@ -1169,8 +1186,8 @@ const _aplicarVistaCRM=aplicarVistaCRM;
 aplicarVistaCRM=function(){_aplicarVistaCRM();
 if(esRolCalleCRM()&&["panel","rankings","cartera","configuracion","productos"].includes(vistaCRMActual))
 mostrarVistaCRM("acceso");};
-const _cargarRutasCRMOrg=cargarRutasCRM;
-cargarRutasCRM=async function(){await _cargarRutasCRMOrg();
+const _cargarRutasCRM2=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRM2();
 if($("eqEmpresa").value.trim()&&vistaCRMActual==="acceso")
 mostrarVistaCRM(esRolCalleCRM()?"ruta":"panel");};
 document.addEventListener("DOMContentLoaded",reorganizarCRM);
