@@ -250,7 +250,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <p>Primero escribí tu empresa abajo en “Tu acceso al equipo” y tocá Ver rutas: acá arriba aparece todo junto, como en la reunión de fin de mes.</p>
 <label>Período</label><select id="rankPeriodo" onchange="cargarPanelCentral()"><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="todo">Todo</option></select>
 <p><button onclick="cargarPanelCentral()">Actualizar panel</button></p>
-<div id="panelKpis"></div><h4>Ventas vs. cobranza</h4><div id="graficoVC"></div><h4>Pipeline comercial y cartera</h4><div id="pipelineCRM"></div>
+<div id="panelKpis"></div><h4>Ventas vs. cobranza</h4><div id="graficoVC"></div><h4>Pipeline comercial y cartera</h4><div id="pipelineCRM"></div><h4>Mora por antigüedad</h4><div id="moraCRM"></div>
 <h4>Ranking de ventas</h4><div id="rankVentas"><p>Todavía sin ventas en el período.</p></div>
 <h4>Ranking de cobranza</h4><div id="rankCobranza"><p>Todavía sin cobranza en el período.</p></div>
 <details class="card"><summary><b>Configurar rankings de mi empresa</b></summary>
@@ -1061,5 +1061,58 @@ return"<div class='kpi'>"+x.slice(0,i)+"<b>"+x.slice(i+1).trim()+"</b></div>";})
 renderGraficoPipelineCRM();};
 document.addEventListener("DOMContentLoaded",()=>{armarNavCRM();
 let rol=$("eqRol");if(rol)rol.addEventListener("change",aplicarVistaCRM);});
+
+function cuotasVentaCRM(v){try{return JSON.parse(v.cuotas||"[]")}catch(e){return[]}}
+function diasMoraCRM(c){let f=new Date(c.vence+"T00:00:00"),hoy=new Date();hoy.setHours(0,0,0,0);
+return Math.floor((hoy-f)/86400000);}
+function tramoMoraCRM(d){return d<=30?"1 a 30 días":d<=60?"31 a 60 días":d<=90?"61 a 90 días":"Más de 90 días";}
+function renderMoraCRM(){let el=$("moraCRM");if(!el)return;
+let tramos={"1 a 30 días":{n:0,monto:0},"31 a 60 días":{n:0,monto:0},"61 a 90 días":{n:0,monto:0},"Más de 90 días":{n:0,monto:0}};
+ventasCRM.forEach(v=>cuotasVentaCRM(v).forEach(c=>{if(c.pagada)return;let d=diasMoraCRM(c);
+if(d>0){let t=tramos[tramoMoraCRM(d)];t.n++;t.monto+=Number(c.monto||0);}}));
+let total=Object.values(tramos).reduce((a,t)=>a+t.n,0);
+el.innerHTML=total?"<div class='kpiGrid'>"+Object.entries(tramos).map(([t,v])=>
+"<div class='kpi'>"+t+"<b>"+pesos(v.monto)+"</b>"+v.n+" cuota(s) vencida(s)</div>").join("")+"</div>"
+:"<p>Sin cuotas vencidas. La cartera está al día.</p>";}
+const _renderGraficoPipelineCRM=renderGraficoPipelineCRM;
+renderGraficoPipelineCRM=function(){_renderGraficoPipelineCRM();renderMoraCRM();};
+function promesaEstadoCRM(x){if(!x.promesa_fecha)return"Sin promesa de pago registrada.";
+let hoy=new Date();hoy.setHours(0,0,0,0);let f=new Date(x.promesa_fecha+"T00:00:00");
+let cumplida=historialCRM(x).some(h=>{let p=(h.fecha||"").split("/");
+return p.length===3&&new Date(p[2],p[1]-1,p[0])>=f;});
+let base="Promesa: "+pesos(x.promesa_monto||0)+" para el "+x.promesa_fecha;
+return base+(cumplida?" · <b>Cumplida</b>":f<hoy?" · <b style='color:#c0392b'>Vencida sin cumplir</b>":" · Pendiente");}
+verFichaCRM=async function(id){let el=$("ficha_"+id);if(!el)return;
+if(el.style.display!=="none"&&el.dataset.abierta){el.style.display="none";return;}
+let x=rutasCRM.find(r=>r.id===id);if(!x)return;
+if(!ventasCRM.length)await cargarVentasCRM();
+let rol=$("eqRol").value,veMontos=rol!=="asesor";
+let ventas=ventasCRM.filter(v=>(v.cliente||"").toLowerCase()===(x.cliente||"").toLowerCase());
+let saldo=ventas.reduce((a,v)=>a+Number(v.saldo||0),0);
+let vencidas=[];ventas.forEach(v=>cuotasVentaCRM(v).forEach(c=>{if(!c.pagada&&diasMoraCRM(c)>0)vencidas.push(c);}));
+let sem=semaforoCRM(x);
+el.innerHTML="<h4>Ficha de "+x.cliente+"</h4>"
++"<p>"+sem[0]+" <b>"+sem[1]+"</b><br>Teléfono: "+(x.whatsapp||"-")+"<br>Dirección: "+(x.direccion||"-")
++"<br>Zona: "+(x.zona||"-")+" · Día de cobro: "+(x.dia_cobro||"-")+(x.dia_original&&x.dia_original!==x.dia_cobro?" (original: "+x.dia_original+")":"")
++"<br>Asesor: "+(x.vendedor||"-")+" · Cobrador: "+(x.cobrador||"-")+(x.supervisora?" · Supervisora: "+x.supervisora:"")+"</p>"
++(veMontos?"<p>Compras: <b>"+ventas.length+"</b> · Saldo total: <b>"+pesos(saldo)+"</b>"
++(vencidas.length?"<br><b style='color:#c0392b'>"+vencidas.length+" cuota(s) vencida(s): "
++vencidas.map(c=>pesos(c.monto)+" ("+tramoMoraCRM(diasMoraCRM(c))+")").join(", ")+"</b>":"<br>Sin cuotas vencidas.")+"</p>"
++ventas.map(v=>{let cs=cuotasVentaCRM(v),prox=cs.find(c=>!c.pagada);
+return"<p>· "+v.producto+" · Total "+pesos(v.total)+" · Saldo "+pesos(v.saldo)
++(prox?" · Próxima cuota "+pesos(prox.monto)+" vence "+prox.vence:" · <b>Cancelado</b>")+"</p>";}).join("")
+:"<p>Cliente con compra registrada. Los montos los ve cobranza.</p>")
++"<p>"+(resumenHistorialCRM(x)||"Sin cobros registrados todavía.")+"</p>"
++"<p>"+promesaEstadoCRM(x)+"</p>"
++(x.proxima_accion?"<p>Próxima acción: <b>"+x.proxima_accion+"</b></p>":"")
++"<label>Promesa de pago: fecha</label><input id='promFecha_"+id+"' type='date'>"
++"<label>Promesa de pago: monto $</label><input id='promMonto_"+id+"' type='number'>"
++"<label>Próxima acción</label><input id='proxAccion_"+id+"' placeholder='Ej: visitar el jueves a la mañana'>"
++"<p><button onclick=\"guardarPromesaCRM('"+id+"')\">Guardar promesa y próxima acción</button></p><div id='promMsg_"+id+"'></div>";
+el.dataset.abierta="1";el.style.display="block";};
+async function guardarPromesaCRM(id){let fecha=$("promFecha_"+id).value,monto=Number($("promMonto_"+id).value||0),accion=$("proxAccion_"+id).value.trim();
+if(!fecha&&!accion){msg("promMsg_"+id,"Cargá la fecha de la promesa o la próxima acción.",1);return;}
+await guardarCambiosRutaCRM(id,{promesa_fecha:fecha,promesa_monto:monto,proxima_accion:accion});
+msg("promMsg_"+id,"Guardado. Queda en la ficha del cliente.");}
 </script>
 </body></html>

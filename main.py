@@ -422,7 +422,7 @@ async def guardar_ruta_crm(d:RutaCRM): return await insertar("crm_rutas",{"id":s
 async def ver_rutas_crm(empresa:str=""):
     q=f"?select=*&empresa=eq.{empresa}&order=fecha.asc,created_at.asc&limit=1000" if empresa else "?select=*&order=fecha.asc&limit=1000"
     return {"rutas":await listar("crm_rutas",q)}
-class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False; dia_cobro:str=""; orden:int=0; deuda_estado:str=""; cobrador:str=""; dia_original:str=""; historial:str=""; whatsapp:str=""; direccion:str=""
+class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False; dia_cobro:str=""; orden:int=0; deuda_estado:str=""; cobrador:str=""; dia_original:str=""; historial:str=""; whatsapp:str=""; direccion:str=""; promesa_fecha:str=""; promesa_monto:float=0; proxima_accion:str=""
 @app.post("/api/crm/rutas/actualizar")
 async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     cambios={}
@@ -438,6 +438,9 @@ async def actualizar_ruta_crm(d:ActualizarRutaCRM):
     if d.historial: cambios["historial"]=d.historial
     if d.whatsapp: cambios["whatsapp"]=d.whatsapp
     if d.direccion: cambios["direccion"]=d.direccion
+    if d.promesa_fecha: cambios["promesa_fecha"]=d.promesa_fecha
+    if d.promesa_monto: cambios["promesa_monto"]=d.promesa_monto
+    if d.proxima_accion: cambios["proxima_accion"]=d.proxima_accion
     if cambios: await sb("PATCH","crm_rutas",cambios,f"?id=eq.{d.id}")
     return {"ok":True}
 
