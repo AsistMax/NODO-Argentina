@@ -197,6 +197,40 @@ button:disabled{opacity:.55;cursor:wait}
 <div class="card"><h3>Tu ahorro</h3><div id="bilHistorial"></div></div>
 <div class="card"><h3>Tus comisiones de referidos</h3><div id="bilComisiones"><p>Acá ves lo acumulado en el programa de referidos: 50% del primer pago de tus referidos directos y 10% mensual desde el segundo mes, mientras sigan activos y pagando.</p></div>
 <p><button onclick="ver('referidos')">Generar ingresos</button> <button onclick="invitarWhatsApp()">Invitar por WhatsApp</button></p></div></section>
+
+<section id="crm"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p><h2>CRM de mi comercio</h2>
+<p>Tus clientes ordenados en un solo lugar: quiénes son, cómo contactarlos y a quién volver a invitar.</p>
+<div class="card"><h3>Resumen de tu cartera</h3><div id="crmResumen"><p>Ingresá con tu cuenta de comercio o profesional para ver tu cartera.</p></div></div>
+<div class="card"><h3>Agregar cliente</h3>
+<label>Nombre</label><input id="crmNombre">
+<label>WhatsApp</label><input id="crmWa" inputmode="tel" placeholder="Ej: 3834607740">
+<label>Correo (opcional)</label><input id="crmCorreo" type="email">
+<label>Cumpleaños (opcional)</label><input id="crmCumple" type="date">
+<label>Estado</label><select id="crmEstado"><option value="cliente">Cliente</option><option value="interesado">Interesado</option><option value="prospecto">Prospecto</option></select>
+<label>Nota</label><input id="crmNota" placeholder="Ej: viene los viernes, le gusta la promo de carne">
+<p><button onclick="guardarClienteCRM()">Guardar cliente</button></p><div id="crmMsg"></div></div>
+<div class="card"><h3>Mis clientes</h3><label>Buscar</label><input id="crmBuscar" placeholder="Nombre o WhatsApp" oninput="listarClientesCRM()"><div id="crmLista"></div></div>
+<div class="card"><h3>Recordatorio</h3><label>Qué hay que hacer</label><input id="crmTarea" placeholder="Ej: avisar a María que volvió su producto">
+<label>Fecha</label><input id="crmTareaFecha" type="date">
+<p><button onclick="guardarTareaCRM()">Guardar recordatorio</button></p><div id="crmTareas"></div></div></section>
+<section id="crm-equipos"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p><h2>CRM equipos de venta</h2>
+<p>Para empresas con vendedores en la calle: oficina arma las rutas, supervisión controla su equipo y cada vendedor ve su ruta del día.</p>
+<div class="card"><h3>Tu acceso al equipo</h3>
+<label>Empresa</label><input id="eqEmpresa" placeholder="Nombre de tu empresa">
+<label>Ingresás como</label><select id="eqRol"><option value="oficina">Oficina / dueño</option><option value="supervisora">Supervisora</option><option value="vendedor">Vendedor / asesor</option></select>
+<label>Tu nombre</label><input id="eqNombre" placeholder="Ej: Lucas">
+<p><button onclick="cargarRutasCRM()">Ver rutas</button></p><div id="eqResumen"></div></div>
+<div class="card"><h3>Armar visita de ruta</h3>
+<label>Vendedor / asesor</label><input id="eqVendedor">
+<label>Supervisora (opcional)</label><input id="eqSupervisora">
+<label>Zona</label><input id="eqZona" placeholder="Ej: Centro, Valle Viejo">
+<label>Fecha</label><input id="eqFecha" type="date">
+<label>Comercio o cliente a visitar</label><input id="eqCliente">
+<label>Dirección</label><input id="eqDireccion">
+<label>WhatsApp</label><input id="eqWa" inputmode="tel">
+<label>Objetivo de altas del día</label><input id="eqObjetivo" type="number" value="25">
+<p><button onclick="guardarRutaCRM()">Agregar a la ruta</button></p><div id="eqMsg"></div></div>
+<div class="card"><h3>Ruta y resultados</h3><div id="eqLista"><p>Cargá tu empresa y tocá Ver rutas.</p></div></div></section>
 <section id="gestion"><p><button onclick="ver('inicio')">← Volver a Inicio</button></p><h2>Gestión</h2><p>Desde acá manejás tu cuenta. Elegí qué querés hacer:</p>
 <div class="acciones">
 <button class="accion" onclick="ver('servicios')"><b>Servicios y promos</b><span>Publicá la promo del día y buscá comercios.</span></button>
@@ -205,6 +239,8 @@ button:disabled{opacity:.55;cursor:wait}
 <button class="accion" onclick="ver('referidos')"><b>Referidos</b><span>Tu código y tus comisiones: 50% el primer mes, 10% después.</span></button>
 <button class="accion" onclick="ver('cobros')"><b>Cobros y mi QR</b><span>Tu caja, tu QR para descargar y pagos del mes.</span></button>
 <button class="accion" onclick="ver('billetera')"><b>Mi billetera</b><span>Tu ahorro en descuentos e historial.</span></button>
+<button class="accion" onclick="ver('crm')"><b>CRM de mi comercio</b><span>Tus clientes ordenados: historial, avisos y promos a tu cartera.</span></button>
+<button class="accion" onclick="ver('crm-equipos')"><b>CRM equipos de venta</b><span>Rutas, visitas, objetivos, cobros y rendiciones de tu equipo.</span></button>
 </div><div id="gestionContenido"></div>
 <details class="acceso-nodo"><summary>Acceso NODO</summary><div class="card"><label>Clave</label><input id="adminClave" type="password" autocomplete="new-password"> <button type="button" class="ojo" onclick="verClave('adminClave',this)">👁 Ver</button>
 <button onclick="entrarAdmin()">Entrar</button><div id="adminMsg"></div><div id="adminDatos"></div></div></details>
@@ -280,7 +316,7 @@ let sesion=JSON.parse(localStorage.getItem("nodo_sesion")||"null");
 let pubActual=JSON.parse(localStorage.getItem("nodo_pub")||"null");
 let profesionales=[];
 function irServicio(id){document.getElementById("solapaServicios").classList.remove("abierta");ver(id);} function verClave(id,btn){let i=$(id);i.type=i.type==="password"?"text":"password";btn.textContent=i.type==="password"?"👁 Ver":"🙈 Ocultar";} function limpiarClaves(){["ingUsuario","ingClave","regClave","regClave2","adminClave","recClave","recClave2"].forEach(id=>{let e=$(id);if(e){e.value="";e.type="password";}});} function ver(id){if(id==="ingreso"||id==="registro")limpiarClaves();document.querySelectorAll("section").forEach(s=>s.classList.remove("activa"));$(id).classList.add("activa");window.scrollTo(0,0);
- if(id==="gestion")gestion(); if(id==="billetera"){historialBilletera();comisionesBilletera();} if(id==="cobros"){cargarCaja();} if(id==="referidos")panelReferidos();
+ if(id==="gestion")gestion(); if(id==="billetera"){historialBilletera();comisionesBilletera();} if(id==="cobros"){cargarCaja();} if(id==="referidos")panelReferidos(); if(id==="crm"){listarClientesCRM();listarTareasCRM();} if(id==="crm-equipos")cargarRutasCRM();
  if(id==="profesionales"){cargarProfesionales();verTurnos();} if(id==="publicidad"){listaPub();presupuestoEnVivo();}}
 function msg(id,t,err){$(id).innerHTML='<div class="msg'+(err?' err':'')+'">'+t+'</div>';}
 async function api(url,op){let r=await fetch(url,op);let d=await r.json().catch(()=>({}));if(!r.ok){let det=typeof d.detail==="string"?d.detail:"";throw new Error(det&&det.length<140&&!/permission|code|grant|supabase/i.test(det)?det:"No pudimos completar la acción. Intentá de nuevo en un momento.");}return d;}
@@ -573,5 +609,54 @@ let d=await post("/api/restablecer-clave",{token:token,clave:$("recClave").value
 msg("recMsg",d.mensaje||"Clave actualizada. Ya podés iniciar sesión.");$("recuperoBox").style.display="none";
 history.replaceState(null,"",location.pathname);}catch(e){msg("recMsg",e.message,1);}}
 if(new URLSearchParams(location.search).get("recupero")){ver("ingreso");$("recuperoBox").style.display="block";}
+
+let clientesCRM=[];
+async function listarClientesCRM(){let el=$("crmLista");if(!el)return;
+if(!sesion){el.innerHTML="<p>Ingresá con tu cuenta para ver y guardar tus clientes.</p>";return;}
+try{let d=await api("/api/crm/clientes?propietario_id="+encodeURIComponent(sesion.id));clientesCRM=d.clientes||d||[];}catch(e){clientesCRM=JSON.parse(localStorage.getItem("nodo_crm_clientes")||"[]");}
+let q=($("crmBuscar").value||"").toLowerCase();
+let lista=clientesCRM.filter(x=>!q||(x.nombre||"").toLowerCase().includes(q)||(x.whatsapp||"").includes(q));
+let hoy=new Date();let cumples=clientesCRM.filter(x=>x.cumpleanos&&new Date(x.cumpleanos+"T12:00").getMonth()===hoy.getMonth());
+$("crmResumen").innerHTML="<p>Clientes en tu cartera: <b>"+clientesCRM.length+"</b> · Interesados: <b>"+clientesCRM.filter(x=>x.estado==="interesado").length+"</b> · Cumpleaños este mes: <b>"+cumples.length+"</b></p>";
+el.innerHTML=lista.length?lista.map(x=>"<p><b>"+x.nombre+"</b> · "+({cliente:"Cliente",interesado:"Interesado",prospecto:"Prospecto"}[x.estado]||x.estado)+(x.whatsapp?" · "+x.whatsapp:"")+(x.nota?"<br>"+x.nota:"")+(x.whatsapp?"<br><a href='https://wa.me/54"+x.whatsapp.replace(/\D/g,"")+"' target='_blank'>Escribir por WhatsApp</a>":"")+"</p>").join(""):"<p>Todavía no tenés clientes cargados. Agregá el primero arriba.</p>";}
+async function guardarClienteCRM(){try{if(!sesion)throw new Error("Ingresá con tu cuenta de comercio o profesional.");
+if(!$("crmNombre").value)throw new Error("Escribí el nombre del cliente.");
+let c={propietario_id:sesion.id,nombre:$("crmNombre").value,whatsapp:$("crmWa").value,correo:$("crmCorreo").value,cumpleanos:$("crmCumple").value,estado:$("crmEstado").value,nota:$("crmNota").value};
+try{await post("/api/crm/clientes",c);}catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_clientes")||"[]");l.push(c);localStorage.setItem("nodo_crm_clientes",JSON.stringify(l));}
+msg("crmMsg","Cliente guardado en tu cartera.");listarClientesCRM();}catch(e){msg("crmMsg",e.message,1);}}
+async function listarTareasCRM(){let el=$("crmTareas");if(!el||!sesion)return;
+try{let d=await api("/api/crm/tareas?propietario_id="+encodeURIComponent(sesion.id));let t=d.tareas||d||[];
+el.innerHTML=t.length?t.map(x=>"<p>"+(x.fecha||"")+" · "+x.texto+"</p>").join(""):"<p>Sin recordatorios pendientes.</p>";}catch(e){}}
+async function guardarTareaCRM(){if(!sesion||!$("crmTarea").value)return;
+try{await post("/api/crm/tareas",{propietario_id:sesion.id,texto:$("crmTarea").value,fecha:$("crmTareaFecha").value});}catch(e){}
+$("crmTarea").value="";listarTareasCRM();}
+let rutasCRM=[];
+async function cargarRutasCRM(){let el=$("eqLista");if(!el)return;let empresa=$("eqEmpresa").value.trim();
+if(!empresa){el.innerHTML="<p>Escribí tu empresa y tocá Ver rutas.</p>";return;}
+try{let d=await api("/api/crm/rutas?empresa="+encodeURIComponent(empresa));rutasCRM=d.rutas||d||[];}catch(e){rutasCRM=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]").filter(x=>x.empresa===empresa);}
+let rol=$("eqRol").value,nombre=$("eqNombre").value.trim().toLowerCase();
+let lista=rutasCRM.filter(x=>rol==="oficina"||(rol==="supervisora"&&(!nombre||(x.supervisora||"").toLowerCase()===nombre))||(rol==="vendedor"&&(!nombre||(x.vendedor||"").toLowerCase()===nombre)));
+let hechas=lista.filter(x=>x.estado&&x.estado!=="pendiente").length;
+let altas=lista.filter(x=>x.estado==="cliente").length;
+let cobrado=lista.reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+let pendiente=lista.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
+let objetivo=Math.max(0,...lista.map(x=>Number(x.objetivo||0)));
+$("eqResumen").innerHTML="<p>Visitas: <b>"+hechas+" de "+lista.length+"</b> · Altas: <b>"+altas+(objetivo?" de "+objetivo:"")+"</b> · Cobrado en efectivo: <b>"+pesos(cobrado)+"</b> · Pendiente de rendir: <b>"+pesos(pendiente)+"</b></p>";
+el.innerHTML=lista.length?lista.map(x=>"<div class='card'><p><b>"+x.cliente+"</b> · "+(x.zona||"")+" · "+(x.fecha||"")+"<br>Vendedor: "+x.vendedor+(x.direccion?" · "+x.direccion:"")+"<br>Estado: <b>"+({pendiente:"Pendiente",visitado:"Visitado",interesado:"Interesado",cliente:"Alta / cliente",perdido:"Perdido"}[x.estado]||x.estado)+"</b>"+(x.resultado?" · "+x.resultado:"")+(Number(x.monto_cobrado)?"<br>Cobró "+pesos(x.monto_cobrado)+(x.rendido?" · Rendido":" · <b>Pendiente de rendir</b>"):"")+"</p>"
++"<label>Resultado</label><select id='eqEstado_"+x.id+"'><option value='visitado'>Visitado</option><option value='interesado'>Interesado</option><option value='cliente'>Alta / cliente</option><option value='perdido'>Perdido</option></select>"
++"<label>Nota de la visita</label><input id='eqNota_"+x.id+"' placeholder='Ej: volver el jueves'>"
++"<label>Cobró en efectivo $</label><input id='eqCobro_"+x.id+"' type='number' value='0'>"
++"<p><button onclick=\"actualizarRutaCRM('"+x.id+"')\">Guardar resultado</button> "
++(Number(x.monto_cobrado)&&!x.rendido?"<button onclick=\"rendirRutaCRM('"+x.id+"')\">Marcar rendido</button>":"")
++(x.whatsapp?" <a href='https://wa.me/54"+String(x.whatsapp).replace(/\D/g,"")+"' target='_blank'>WhatsApp</a>":"")+"</p></div>").join(""):"<p>No hay visitas en esta ruta todavía. Armá la primera arriba.</p>";}
+async function guardarRutaCRM(){try{if(!$("eqEmpresa").value||!$("eqVendedor").value||!$("eqCliente").value)throw new Error("Completá empresa, vendedor y comercio a visitar.");
+let r={empresa:$("eqEmpresa").value.trim(),vendedor:$("eqVendedor").value,supervisora:$("eqSupervisora").value,zona:$("eqZona").value,fecha:$("eqFecha").value,cliente:$("eqCliente").value,direccion:$("eqDireccion").value,whatsapp:$("eqWa").value,objetivo:Number($("eqObjetivo").value||0),estado:"pendiente"};
+try{await post("/api/crm/rutas",r);}catch(e){r.id="local"+Date.now();let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l.push(r);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
+msg("eqMsg","Visita agregada a la ruta.");cargarRutasCRM();}catch(e){msg("eqMsg",e.message,1);}}
+async function actualizarRutaCRM(id){let datos={id:id,estado:$("eqEstado_"+id).value,resultado:$("eqNota_"+id).value,monto_cobrado:Number($("eqCobro_"+id).value||0)};
+try{await post("/api/crm/rutas/actualizar",datos);}catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,...datos}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
+cargarRutasCRM();}
+async function rendirRutaCRM(id){try{await post("/api/crm/rutas/actualizar",{id:id,rendido:true});}catch(e){let l=JSON.parse(localStorage.getItem("nodo_crm_rutas")||"[]");l=l.map(x=>x.id===id?{...x,rendido:true}:x);localStorage.setItem("nodo_crm_rutas",JSON.stringify(l));}
+cargarRutasCRM();}
 </script>
 </body></html>

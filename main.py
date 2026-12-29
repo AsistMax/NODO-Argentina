@@ -399,3 +399,36 @@ async def restablecer_clave(d:Restablecer):
     salt,clave_hash=hash_clave(d.clave)
     await sb("PATCH","usuarios",{"clave_hash":clave_hash,"clave_salt":salt,"recupero_token":None,"recupero_vence":None},f"?id=eq.{rows[0]['id']}")
     return {"ok":True,"mensaje":"Clave actualizada. Ya podes iniciar sesion."}
+
+# CRM: cartera del comercio/profesional y CRM de equipos de venta (rutas)
+class ClienteCRM(BaseModel): propietario_id:str; nombre:str; whatsapp:str=""; correo:str=""; cumpleanos:str=""; estado:str="cliente"; nota:str=""
+@app.post("/api/crm/clientes")
+async def guardar_cliente_crm(d:ClienteCRM): return await insertar("crm_clientes",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+@app.get("/api/crm/clientes")
+async def ver_clientes_crm(propietario_id:str=""):
+    q=f"?select=*&propietario_id=eq.{propietario_id}&order=created_at.desc&limit=1000" if propietario_id else "?select=*&order=created_at.desc&limit=1000"
+    return {"clientes":await listar("crm_clientes",q)}
+class TareaCRM(BaseModel): propietario_id:str; texto:str; fecha:str=""
+@app.post("/api/crm/tareas")
+async def guardar_tarea_crm(d:TareaCRM): return await insertar("crm_tareas",{"id":str(uuid.uuid4()),**d.dict(),"created_at":now()})
+@app.get("/api/crm/tareas")
+async def ver_tareas_crm(propietario_id:str=""):
+    q=f"?select=*&propietario_id=eq.{propietario_id}&order=fecha.asc&limit=500" if propietario_id else "?select=*&order=fecha.asc&limit=500"
+    return {"tareas":await listar("crm_tareas",q)}
+class RutaCRM(BaseModel): empresa:str; vendedor:str; supervisora:str=""; zona:str=""; fecha:str=""; cliente:str; direccion:str=""; whatsapp:str=""; objetivo:int=0; estado:str="pendiente"
+@app.post("/api/crm/rutas")
+async def guardar_ruta_crm(d:RutaCRM): return await insertar("crm_rutas",{"id":str(uuid.uuid4()),**d.dict(),"resultado":"","monto_cobrado":0,"rendido":False,"created_at":now()})
+@app.get("/api/crm/rutas")
+async def ver_rutas_crm(empresa:str=""):
+    q=f"?select=*&empresa=eq.{empresa}&order=fecha.asc,created_at.asc&limit=1000" if empresa else "?select=*&order=fecha.asc&limit=1000"
+    return {"rutas":await listar("crm_rutas",q)}
+class ActualizarRutaCRM(BaseModel): id:str; estado:str=""; resultado:str=""; monto_cobrado:float=0; rendido:bool=False
+@app.post("/api/crm/rutas/actualizar")
+async def actualizar_ruta_crm(d:ActualizarRutaCRM):
+    cambios={}
+    if d.estado: cambios["estado"]=d.estado
+    if d.resultado: cambios["resultado"]=d.resultado
+    if d.monto_cobrado: cambios["monto_cobrado"]=d.monto_cobrado
+    if d.rendido: cambios["rendido"]=True
+    if cambios: await sb("PATCH","crm_rutas",cambios,f"?id=eq.{d.id}")
+    return {"ok":True}
