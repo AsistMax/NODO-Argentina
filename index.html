@@ -95,6 +95,19 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 .planCRM button{margin-top:auto}
 .planDestacado{border:3px solid #1479c9;position:relative}
 .planBadge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#1479c9;color:#fff;padding:4px 16px;border-radius:99px;font-size:13px;font-weight:bold;white-space:nowrap}
+
+/* Pipeline y rutas: diseño en columnas */
+.pipeline{gap:14px;padding:6px 2px 14px}
+.pipeCol{background:#f7fbfe;border:1px solid #dbeaf7;border-top:5px solid #9db8cc;border-radius:14px;padding:14px;min-height:140px}
+.pipeCol:nth-child(2){border-top-color:#1479c9}
+.pipeCol:nth-child(3){border-top-color:#39a96b}
+.pipeCol:nth-child(4){border-top-color:#e8a13a}
+.pipeCol:nth-child(5){border-top-color:#d64545}
+.pipeCol h5{font-size:15px;text-transform:uppercase;letter-spacing:.4px;margin:0 0 12px}
+.pipeCard{background:#fff;border:1px solid #e1eef8;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 3px 10px rgba(20,90,150,.08);font-size:15px}
+.pipeCard small{color:#567}
+#eqLista .card,#eqLista>div{border-radius:14px}
+@media(max-width:640px){.pipeline{grid-auto-columns:minmax(78vw,1fr)}}
 </style></head><body>
 <header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" id="btnIniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
