@@ -247,7 +247,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <section id="crm-equipos"><p><button onclick="ver('gestion')">← Volver a Gestión</button></p><h2>CRM equipos de venta</h2>
 <p>Para empresas con vendedores en la calle: oficina arma las rutas, supervisión controla su equipo y cada vendedor ve su ruta del día.</p>
 <div class="card" id="panelCentral"><h3>Panel central</h3>
-<p>Primero escribí tu empresa abajo en “Tu acceso al equipo” y tocá Ver rutas: acá arriba aparece todo junto, como en la reunión de fin de mes.</p>
+<p>Escribí tu empresa en Acceso y tocá Ver rutas: acá aparece todo junto, como en la reunión de fin de mes.</p>
 <label>Período</label><select id="rankPeriodo" onchange="cargarPanelCentral()"><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="todo">Todo</option></select>
 <p><button onclick="cargarPanelCentral()">Actualizar panel</button></p>
 <div id="panelKpis"></div><h4>Ventas vs. cobranza</h4><div id="graficoVC"></div><h4>Pipeline comercial y cartera</h4><div id="pipelineCRM"></div><h4>Mora por antigüedad</h4><div id="moraCRM"></div>
@@ -955,8 +955,8 @@ for(let x of rutasCRM.filter(x=>Number(x.monto_cobrado)&&!x.rendido))await guard
 msg("rendMsg","Rendición registrada: "+pesos(total)+" ("+detalle.map(d=>d.cantidad+" de "+pesos(d.billete)).join(", ")
 +(r.transferencia?"; transferencia "+pesos(r.transferencia):"")+").");
 cargarRutasCRM();cargarPanelCentral();}
-const _cargarRutasCRM=cargarRutasCRM;
-cargarRutasCRM=async function(){await _cargarRutasCRM();cargarPanelCentral();};
+const _cargarRutasCRMOrg=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRMOrg();cargarPanelCentral();};
 
 function configRanking(){let empresa=$("eqEmpresa").value.trim();
 try{return JSON.parse(localStorage.getItem("nodo_cfg_ranking_"+empresa)||"{}")}catch(e){return{}}}
@@ -1114,5 +1114,48 @@ async function guardarPromesaCRM(id){let fecha=$("promFecha_"+id).value,monto=Nu
 if(!fecha&&!accion){msg("promMsg_"+id,"Cargá la fecha de la promesa o la próxima acción.",1);return;}
 await guardarCambiosRutaCRM(id,{promesa_fecha:fecha,promesa_monto:monto,proxima_accion:accion});
 msg("promMsg_"+id,"Guardado. Queda en la ficha del cliente.");}
+
+let vistaCRMActual="acceso";
+function moverSegmentoCRM(desdeTexto,hastaId,destino){
+let panel=$("panelCentral");let inicio=[...panel.children].find(e=>e.tagName==="H4"&&e.textContent.includes(desdeTexto));
+if(!inicio)return;let nodo=inicio;
+while(nodo){let sig=nodo.nextElementSibling;destino.appendChild(nodo);
+if(nodo.id===hastaId)break;nodo=sig;}}
+function reorganizarCRM(){let sec=$("crm-equipos");if(!sec||$("vistaRankings"))return;
+let panel=$("panelCentral");
+let rankings=document.createElement("div");rankings.className="card";rankings.id="vistaRankings";
+rankings.innerHTML="<h3>Rankings del equipo</h3>";
+let rendicion=document.createElement("div");rendicion.className="card";rendicion.id="vistaRendicion";
+rendicion.innerHTML="<h3>Rendición</h3>";
+panel.after(rankings);rankings.after(rendicion);
+moverSegmentoCRM("Ranking de ventas","controlRegistros",rankings);
+moverSegmentoCRM("Rendición del día","rendMsg",rendicion);
+let vistas={panelCentral:"panel",vistaRankings:"rankings",vistaRendicion:"rendicion"};
+[...sec.querySelectorAll(":scope > .card")].forEach(c=>{
+let h=(c.querySelector("h3")||{}).textContent||"";
+c.dataset.vista=vistas[c.id]||(h.includes("Tu acceso")?"acceso":h.includes("Subir cartera")?"cartera":
+h.includes("configuración de tu empresa")?"configuracion":h.includes("Productos")?"productos":
+h.includes("Vender a un cliente")?"venta":"ruta");});
+let items=[["Panel","panel",0],["Rankings","rankings",0],["Rendición","rendicion",1],
+["Acceso","acceso",1],["Cartera","cartera",0],["Configuración","configuracion",0],
+["Productos","productos",0],["Venta en cuotas","venta",1],["Ruta","ruta",1]];
+$("crmNav").innerHTML=items.map(([t,v,calle])=>
+"<button data-calle='"+calle+"' data-vista='"+v+"' onclick=\"mostrarVistaCRM('"+v+"')\">"+t+"</button>").join("");
+mostrarVistaCRM("acceso");}
+function mostrarVistaCRM(vista){vistaCRMActual=vista;
+document.querySelectorAll("#crm-equipos > .card").forEach(c=>{
+c.style.display=c.dataset.vista===vista?"":"none";});
+document.querySelectorAll("#crmNav button").forEach(b=>
+b.classList.toggle("activo",b.dataset.vista===vista));
+window.scrollTo({top:0,behavior:"smooth"});}
+const _aplicarVistaCRM=aplicarVistaCRM;
+aplicarVistaCRM=function(){_aplicarVistaCRM();
+if(esRolCalleCRM()&&["panel","rankings","cartera","configuracion","productos"].includes(vistaCRMActual))
+mostrarVistaCRM("acceso");};
+const _cargarRutasCRM=cargarRutasCRM;
+cargarRutasCRM=async function(){await _cargarRutasCRM();
+if($("eqEmpresa").value.trim()&&vistaCRMActual==="acceso")
+mostrarVistaCRM(esRolCalleCRM()?"ruta":"panel");};
+document.addEventListener("DOMContentLoaded",reorganizarCRM);
 </script>
 </body></html>
