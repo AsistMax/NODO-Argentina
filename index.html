@@ -108,6 +108,12 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 .pipeCard small{color:#567}
 #eqLista .card,#eqLista>div{border-radius:14px}
 @media(max-width:640px){.pipeline{grid-auto-columns:minmax(78vw,1fr)}}
+
+#crm h2{color:#0b4f82}#crm .card h3{color:#0b4f82;margin-top:0}
+.clienteCRM{background:#fff;border:1px solid #e1eef8;border-left:5px solid #1479c9;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 3px 10px rgba(20,90,150,.07)}
+.clienteCRM.interesado{border-left-color:#e8a13a}.clienteCRM.prospecto{border-left-color:#9db8cc}
+.estadoCRM{display:inline-block;background:#e8f4fc;color:#0b4f82;border-radius:99px;padding:2px 12px;font-size:13px;font-weight:bold;margin-left:8px}
+.clienteCRM a{display:inline-block;margin-top:8px;background:#39a96b;color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px;font-weight:bold}
 </style></head><body>
 <header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" id="btnIniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
@@ -757,8 +763,8 @@ try{let d=await api("/api/crm/clientes?propietario_id="+encodeURIComponent(sesio
 let q=($("crmBuscar").value||"").toLowerCase();
 let lista=clientesCRM.filter(x=>!q||(x.nombre||"").toLowerCase().includes(q)||(x.whatsapp||"").includes(q));
 let hoy=new Date();let cumples=clientesCRM.filter(x=>x.cumpleanos&&new Date(x.cumpleanos+"T12:00").getMonth()===hoy.getMonth());
-$("crmResumen").innerHTML="<p>Clientes en tu cartera: <b>"+clientesCRM.length+"</b> · Interesados: <b>"+clientesCRM.filter(x=>x.estado==="interesado").length+"</b> · Cumpleaños este mes: <b>"+cumples.length+"</b></p>";
-el.innerHTML=lista.length?lista.map(x=>"<p><b>"+x.nombre+"</b> · "+({cliente:"Cliente",interesado:"Interesado",prospecto:"Prospecto"}[x.estado]||x.estado)+(x.whatsapp?" · "+x.whatsapp:"")+(x.nota?"<br>"+x.nota:"")+(x.whatsapp?"<br><a href='https://wa.me/54"+x.whatsapp.replace(/\D/g,"")+"' target='_blank'>Escribir por WhatsApp</a>":"")+"</p>").join(""):"<p>Todavía no tenés clientes cargados. Agregá el primero arriba.</p>";}
+$("crmResumen").innerHTML="<div class='kpiGrid'><div class='kpi'>Clientes en tu cartera<b>"+clientesCRM.length+"</b></div><div class='kpi'>Interesados<b>"+clientesCRM.filter(x=>x.estado==="interesado").length+"</b></div><div class='kpi'>Cumpleaños este mes<b>"+cumples.length+"</b></div></div>";
+el.innerHTML=lista.length?lista.map(x=>"<div class='clienteCRM "+(x.estado||"")+"'><b>"+x.nombre+"</b><span class='estadoCRM'>"+({cliente:"Cliente",interesado:"Interesado",prospecto:"Prospecto"}[x.estado]||x.estado)+"</span>"+(x.whatsapp?"<br>"+x.whatsapp:"")+(x.nota?"<br>"+x.nota:"")+(x.whatsapp?"<br><a href='https://wa.me/54"+x.whatsapp.replace(/\D/g,"")+"' target='_blank'>Escribir por WhatsApp</a>":"")+"</div>").join(""):"<p>Todavía no tenés clientes cargados. Agregá el primero arriba.</p>";}
 async function guardarClienteCRM(){try{if(!sesion)throw new Error("Ingresá con tu cuenta de comercio o profesional.");
 if(!$("crmNombre").value)throw new Error("Escribí el nombre del cliente.");
 let c={propietario_id:sesion.id,nombre:$("crmNombre").value,whatsapp:$("crmWa").value,correo:$("crmCorreo").value,cumpleanos:$("crmCumple").value,estado:$("crmEstado").value,nota:$("crmNota").value};
