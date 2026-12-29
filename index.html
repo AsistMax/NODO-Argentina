@@ -85,7 +85,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 @media(min-width:900px){#crmNav{box-shadow:0 8px 24px rgba(11,79,130,.25)}#crmNav button{padding:12px 14px;border-radius:10px}}
 @media(max-width:640px){.kpi b{font-size:24px}#panelCentral>h3{font-size:22px}}
 </style></head><body>
-<header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
+<header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" id="btnIniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
 <span class="menu-servicios"><button onclick="document.getElementById('solapaServicios').classList.toggle('abierta')">Servicios ▾</button><span id="solapaServicios" class="solapa">
 <button onclick="irServicio('servicios')">Buscar comercios y profesionales</button>
@@ -343,7 +343,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <div class="card"><h3>Puesta en marcha: desde $749.900 por única vez</h3><p>Cargamos tu cartera y tus productos desde tu Excel, armamos zonas y días de cobro, y capacitamos a tu equipo hasta que lo use solo. El valor final depende del tamaño del equipo y de si la capacitación es a distancia o presencial en tu ciudad: en ese caso se suman traslado, alojamiento y jornada de capacitación. Las imágenes de productos se cotizan aparte según cantidad.</p></div>
 <div class="card"><h3>Pedí el CRM para tu empresa</h3>
 <label>Empresa</label><input id="solEmpresa" placeholder="Nombre de tu empresa">
-<label>Rubro</label><select id="solRubro"><option>Equipamiento comercial</option><option>Electrodomésticos</option><option>Distribuidora</option><option>Muebles</option><option>Otro</option></select>
+<label>Rubro</label><select id="solRubro" onchange="document.getElementById('solRubroOtro').style.display=this.value==='Otro'?'block':'none'"><option>Equipamiento comercial</option><option>Electrodomésticos</option><option>Distribuidora</option><option>Muebles</option><option>Ferretería</option><option>Corralón y materiales</option><option>Repuestos</option><option>Indumentaria</option><option>Calzado</option><option>Tecnología</option><option>Agro y campo</option><option>Motos</option><option>Bicicletas</option><option>Óptica</option><option>Joyería y relojería</option><option>Farmacia y perfumería</option><option>Alimentos y bebidas</option><option>Librería y papelería</option><option>Deportes</option><option>Otro</option></select><input id="solRubroOtro" placeholder="Escribí tu rubro" style="display:none">
 <label>¿Cuántas personas venden o cobran en la calle?</label><input id="solVendedores" type="number" min="1">
 <label>Tu WhatsApp</label><input id="solWa" placeholder="Ej: 3834000000">
 <label>Ciudad</label><input id="solCiudad" placeholder="Ej: San Fernando del Valle de Catamarca">
@@ -458,7 +458,7 @@ async function ingresar(){try{let d=await post("/api/ingreso",{usuario:$("ingUsu
  localStorage.setItem("nodo_sesion",JSON.stringify(sesion));pintarSesion();ver("gestion");
  }catch(e){msg("ingMsg",e.message,1);}}
 function salir(){limpiarClaves();sesion=null;localStorage.removeItem("nodo_sesion");pintarSesion();ver("inicio");}
-function pintarSesion(){$("btnSalir").style.display=sesion?"inline-block":"none";
+function pintarSesion(){$("btnSalir").style.display=sesion?"inline-block":"none";let bi=$("btnIniciar");if(bi)bi.style.display=sesion?"none":"inline-block";
  $("sesionInfo").textContent=sesion?("Hola, "+sesion.nombre+" · "+({cliente:"Cliente",comercio:"Comercio",profesional:"Profesional"}[sesion.rol]||sesion.rol)):"";}
 async function buscar(){try{let d=await api("/api/buscar?q="+encodeURIComponent($("q").value)+"&ciudad="+encodeURIComponent($("ciudad").value));
  let r=d.resultados||d||[];if(!r.length){$("resultados").innerHTML='<div class="card">Todavía no hay resultados para esa búsqueda. Probá con otra palabra o ciudad.</div>';return;}
@@ -669,7 +669,8 @@ return '<div class="card"><h3>Mi cuenta · '+roles[sesion.rol]+'</h3><p><b>'+ses
 function gestion(){let g=$("gestionContenido");
  if(!sesion){g.innerHTML='<div class="card"><h3>Tu gestión</h3><p>Ingresá con tu rol para ver tu panel, o registrate si todavía no tenés cuenta.</p><button onclick="ver(\'ingreso\')">Ingresar</button> <button onclick="ver(\'registro\')">Registrarse</button></div>';return;}
  if(sesion.rol==="cliente")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi panel cliente</h3><p>Hola, '+sesion.nombre+'. Tu billetera de descuentos, tus promos y tu suscripción.</p><label>Código de 6 dígitos del QR del comercio</label><input id="qrCodigo" placeholder="Ej: 123456"><label>Compra $</label><input id="qrCompra" type="number"><label>Descuento % del día</label><input id="qrPct" type="number" value="10"><button onclick="activarDescuento()">Activar descuento</button><div id="qrMsg"></div><div id="billeteraPanel"></div><button onclick="ver(\'servicios\')">Ver promos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
- else if(sesion.rol==="comercio")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi Comercio</h3><p>Hola, '+sesion.nombre+'. Tu caja, tu promo, tu QR y tus clientes.</p><h4>Tu QR NODO</h4><p>Tu QR es único para tu comercio. Imprimilo y pegalo en caja: el cliente lo escanea y el descuento queda en su billetera.</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=NODO-'+codigoQR()+'" alt="QR único de tu comercio" style="display:block;margin:10px 0"><p>Código debajo del QR: <b style="font-size:28px">'+codigoQR()+'</b></p><button onclick="descargarQR()">Descargar código</button><p></p><button onclick="ver(\'cobros\')">Ir a mi caja</button> <button onclick="ver(\'servicios\')">Publicar promo</button> <button onclick="ver(\'publicidad\')">Publicidad</button></div>';
+ else if(sesion.rol==="comercio"&&sesion.id==="administrador")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi Comercio</h3><p>Estás viendo como administrador. El QR único aparece en la cuenta real de cada comercio al registrarse.</p><p><button onclick="ver(\'cobros\')">Ir a mi caja</button> <button onclick="ver(\'servicios\')">Publicar promo</button> <button onclick="ver(\'publicidad\')">Publicidad</button></p></div>';
+ else if(sesion.rol==="comercio")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi Comercio</h3><p>Hola, '+sesion.nombre+'. Tu caja, tu promo, tu QR y tus clientes.</p><h4>Tu QR NODO</h4><p>Tu QR es único para tu comercio. Imprimilo y pegalo en caja: el cliente lo escanea y el descuento queda en su billetera.</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=NODO-'+codigoQR()+'" alt="QR único de tu comercio" style="display:block;margin:10px 0;width:200px;height:200px"><p>Código debajo del QR: <b style="font-size:28px">'+codigoQR()+'</b></p><button onclick="descargarQR()">Descargar código</button><p></p><button onclick="ver(\'cobros\')">Ir a mi caja</button> <button onclick="ver(\'servicios\')">Publicar promo</button> <button onclick="ver(\'publicidad\')">Publicidad</button></div>';
  else if(sesion.rol==="profesional")g.innerHTML=tarjetaCuenta()+'<div class="card"><h3>Mi panel profesional</h3><p>Hola, '+sesion.nombre+'. Tus horarios y tus turnos.</p><button onclick="ver(\'profesionales\')">Mis horarios y turnos</button> <button onclick="ver(\'cobros\')">Mi suscripción</button></div>';
  else g.innerHTML='<div class="card"><h3>Mi panel de referidos</h3><p>Hola, '+sesion.nombre+'. Cobrás el 50% del primer pago de tus referidos directos y el 10% mensual desde el segundo mes, mientras sigan activos y pagando.</p><button onclick="ver(\'referidos\')">Ver referidos</button></div>';
  billetera();}
@@ -1329,7 +1330,7 @@ document.addEventListener("DOMContentLoaded",armarTareasCRM);
 
 async function pedirCRM(){let empresa=$("solEmpresa").value.trim(),wa=$("solWa").value.trim();
 if(!empresa||!wa){msg("solMsg","Completá empresa y WhatsApp para poder contactarte.",1);return;}
-let d={empresa:empresa,rubro:$("solRubro").value,vendedores:Number($("solVendedores").value||0),
+let d={empresa:empresa,rubro:($("solRubro").value==="Otro"&&$("solRubroOtro").value.trim()?$("solRubroOtro").value.trim():$("solRubro").value),vendedores:Number($("solVendedores").value||0),
 whatsapp:wa,ciudad:$("solCiudad").value.trim(),plan:$("solPlan").value};
 try{await post("/api/crm/solicitudes",d);}catch(e){}
 let texto=encodeURIComponent("Hola NODO, quiero el CRM para mi empresa. Empresa: "+d.empresa
