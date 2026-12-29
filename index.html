@@ -68,6 +68,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
  body.crm-calle #crmNav button{color:#0b4f82}
 }
 
+/* Panel central: diseño profesional (solo presentación) */
 #panelCentral{background:transparent;border:0;box-shadow:none;padding:0}
 #panelCentral>h3{font-size:26px;color:#0b4f82;margin:6px 0 4px}
 #panelCentral>h4{font-size:18px;color:#0b4f82;margin:22px 0 0;background:#fff;border:1px solid #dbeaf7;border-bottom:0;border-radius:16px 16px 0 0;padding:14px 16px 6px}
@@ -75,7 +76,8 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 .kpi{background:#fff;border:1px solid #dbeaf7;border-top:4px solid #1479c9;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(20,90,150,.07);color:#456;font-size:14px}
 .kpi:nth-child(2){border-top-color:#39a96b}.kpi:nth-child(3){border-top-color:#0b4f82}.kpi:nth-child(4){border-top-color:#e8a13a}
 .kpi b{font-size:30px;margin-top:6px}
-.rankFila{padding:10px 0;border-bottom:1px solid #e6f0f8}.rankFila:last-child{border-bottom:0}
+.rankFila{padding:10px 0;border-bottom:1px solid #e6f0f8}
+.rankFila:last-child{border-bottom:0}
 .rankBarra{height:8px;background:#e8f4fc;border-radius:99px;margin-top:7px;overflow:hidden}
 .rankBarra i{display:block;height:100%;background:#1479c9;border-radius:99px}
 #rankCobranza .rankBarra i{background:#39a96b}
@@ -680,7 +682,7 @@ function activarDescuento(){let c=Number($("qrCompra").value),p=Number($("qrPct"
 function billetera(){let el=$("billetera");if(!el)return;let b=JSON.parse(localStorage.getItem("nodo_billetera")||"[]");
  el.innerHTML="<h4>Billetera de descuentos · sin dinero</h4>"+(b.length?b.map(x=>"<p>"+x.fecha+" · Ahorro "+pesos(x.ahorro)+"</p>").join("")+"<p><b>Este mes ahorraste "+pesos(b.reduce((a,x)=>a+x.ahorro,0))+"</b></p>":"<p>Todavía no tenés descuentos guardados.</p>");}
 function descargarQR(){let a=document.createElement("a");a.href="data:text/plain;charset=utf-8,"+encodeURIComponent("NODO Argentina\nCódigo QR de tu comercio: "+codigoQR()+"\nMostralo en caja.");a.download="QR-NODO.txt";a.click();}
-async function entrarAdmin(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value}});
+async function entrarAdmin(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value.trim()}});
  $("adminDatos").innerHTML=Object.keys(d).map(k=>"<div class='card'><h4>"+k+"</h4><p>"+(Array.isArray(d[k])?d[k].length+" registro(s)":JSON.stringify(d[k]))+"</p></div>").join("");
  msg("adminMsg","Acceso activado.");
  }catch(e){msg("adminMsg",e.message,1);}}
@@ -870,15 +872,15 @@ cargarRutasCRM();}};
 
 let adminTodo=null;
 const _entrarAdmin=entrarAdmin;
-entrarAdmin=async function(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value}});
+entrarAdmin=async function(){try{let d=await api("/api/admin/todo",{headers:{"X-Admin-Key":$("adminClave").value.trim()}});
 adminTodo=d;sessionStorage.setItem("nodo_admin","1");
-let empresas=[...new Set((d.crm_rutas||[]).map(x=>x.empresa).filter(Boolean))];
+let empresas=[...new Set((Array.isArray(d.crm_rutas)?d.crm_rutas:[]).map(x=>x.empresa).filter(Boolean))];
 $("adminDatos").innerHTML="<div class='card'><h4>Administrador NODO: acceso a todo</h4>"
 +"<p>Podés entrar a cualquier panel para revisar y corregir: publicidad, caja, billetera, referidos, CRM de comercios y CRM de cada empresa.</p>"
 +"<p>"+["inicio","servicios","publicidad","referidos","cobros","billetera","crm","crm-equipos"].map(p=>"<button onclick=\"ver('"+p+"')\">"+p+"</button>").join(" ")+"</p>"
 +"<label>Entrar al CRM de una empresa</label><select id='adminEmpresa'>"+empresas.map(e=>"<option>"+e+"</option>").join("")+"</select>"
 +"<p><button onclick='adminEntrarEmpresa()'>Entrar como oficina a esa empresa</button></p></div>"
-+Object.keys(d).map(k=>"<details class='card'><summary><b>"+k+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":"")+"</summary><pre style='white-space:pre-wrap;font-size:12px'>"+JSON.stringify(d[k],null,1).slice(0,6000)+"</pre></details>").join("");
++Object.keys(d).map(k=>"<details class='card'><summary><b>"+k+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":(d[k]&&d[k].error?"tabla no creada todavía en la base de datos":""))+"</summary><pre style='white-space:pre-wrap;font-size:12px'>"+JSON.stringify(d[k],null,1).slice(0,6000)+"</pre></details>").join("");
 msg("adminMsg","Acceso de administrador activado: ves todo el sistema.");}catch(e){msg("adminMsg",e.message,1);}};
 function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
 $("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";

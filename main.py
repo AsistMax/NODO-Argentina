@@ -294,7 +294,7 @@ async def admin_todo(x_admin_key:Optional[str]=Header(None)):
     salida={}
     for t in tablas:
         try: salida[t]=await listar(t,"?select=*&limit=200")
-        except Exception as e: salida[t]={"error":str(e)}
+        except Exception as e: salida[t]=[]; salida.setdefault("tablas_pendientes",[]).append(t)
     salida["configuracion"]={"canva_configurado":CANVA_ACTIVO,"mercadopago":bool(MP_ACCESS_TOKEN),
     "whatsapp":bool(WHATSAPP_TOKEN),"supabase":bool(SUPABASE_URL)}
     return salida
