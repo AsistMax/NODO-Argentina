@@ -882,8 +882,20 @@ $("adminDatos").innerHTML="<div class='card'><h4>Administrador NODO: acceso a to
 +"<p><b>Todas las pantallas:</b> "+["inicio","servicios","profesionales","publicidad","referidos","cobros","billetera","crm","crm-equipos","crm-venta","gestion","registro","ingreso"].map(p=>"<button onclick=\"ver('"+p+"')\">"+p+"</button>").join(" ")+"</p>"
 +"<label>Entrar al CRM de una empresa</label><select id='adminEmpresa'>"+empresas.map(e=>"<option>"+e+"</option>").join("")+"</select>"
 +"<p><button onclick='adminEntrarEmpresa()'>Entrar como oficina a esa empresa</button></p></div>"
-+Object.keys(d).map(k=>"<details class='card'><summary><b>"+k+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":(d[k]&&d[k].error?"tabla no creada todavía en la base de datos":""))+"</summary><pre style='white-space:pre-wrap;font-size:12px'>"+JSON.stringify(d[k],null,1).slice(0,6000)+"</pre></details>").join("");
++Object.keys(d).filter(k=>k!=="configuracion").map(k=>"<details class='card'><summary><b>"+nombreTablaAdmin(k)+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":"")+"</summary>"+tablaAdmin(d[k])+"</details>").join("");
 msg("adminMsg","Acceso de administrador activado: ves todo el sistema.");}catch(e){msg("adminMsg",e.message,1);}};
+
+function nombreTablaAdmin(k){return {usuarios:"Usuarios",comercios:"Comercios",profesionales:"Profesionales",promociones:"Promociones",publicidad:"Publicidad",turnos:"Turnos",pagos:"Pagos",referidos:"Referidos",cierres_referidos:"Cierres de referidos",descuentos:"Descuentos",comisiones:"Comisiones",rendiciones:"Rendiciones",comprobantes:"Comprobantes",crm_clientes:"CRM clientes",crm_rutas:"CRM rutas",crm_productos:"CRM productos",crm_ventas:"CRM ventas",tablas_pendientes:"Tablas pendientes"}[k]||k;}
+function tablaAdmin(filas){if(!Array.isArray(filas))return "<p>Sin datos.</p>";
+if(!filas.length)return "<p>Todavía no hay registros.</p>";
+if(typeof filas[0]==="string")return "<p>"+filas.join(", ")+"</p>";
+let pref=["nombre","empresa","cliente","usuario","rol","rubro","ciudad","zona","vendedor","cobrador","estado_pago","estado","plan","whatsapp","correo","total","monto","fecha_vencimiento","created_at"];
+let cols=pref.filter(c=>filas.some(f=>f[c]!==undefined&&f[c]!=="")).slice(0,7);
+if(!cols.length)cols=Object.keys(filas[0]).filter(c=>!["id","clave_hash","clave_salt"].includes(c)).slice(0,5);
+let tit={nombre:"Nombre",empresa:"Empresa",cliente:"Cliente",usuario:"Usuario",rol:"Rol",rubro:"Rubro",ciudad:"Ciudad",zona:"Zona",vendedor:"Vendedor",cobrador:"Cobrador",estado_pago:"Pago",estado:"Estado",plan:"Plan",whatsapp:"WhatsApp",correo:"Correo",total:"Total",monto:"Monto",fecha_vencimiento:"Vence",created_at:"Creado"};
+return "<div style='overflow-x:auto'><table><tr>"+cols.map(c=>"<th>"+(tit[c]||c)+"</th>").join("")+"</tr>"
++filas.slice(0,50).map(f=>"<tr>"+cols.map(c=>"<td>"+String(f[c]===undefined||f[c]===null?"":f[c]).slice(0,60)+"</td>").join("")+"</tr>").join("")+"</table></div>"
++(filas.length>50?"<p>Mostrando los primeros 50 de "+filas.length+".</p>":"");}
 function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
 $("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";
 ver("crm-equipos");cargarRutasCRM();cargarProductosCRM();cargarVentasCRM();}
