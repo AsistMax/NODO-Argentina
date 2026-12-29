@@ -877,7 +877,8 @@ adminTodo=d;sessionStorage.setItem("nodo_admin","1");
 let empresas=[...new Set((Array.isArray(d.crm_rutas)?d.crm_rutas:[]).map(x=>x.empresa).filter(Boolean))];
 $("adminDatos").innerHTML="<div class='card'><h4>Administrador NODO: acceso a todo</h4>"
 +"<p>Podés entrar a cualquier panel para revisar y corregir: publicidad, caja, billetera, referidos, CRM de comercios y CRM de cada empresa.</p>"
-+"<p>"+["inicio","servicios","publicidad","referidos","cobros","billetera","crm","crm-equipos"].map(p=>"<button onclick=\"ver('"+p+"')\">"+p+"</button>").join(" ")+"</p>"
++"<p><b>Ver la app como:</b> <button onclick=\"adminVerComo('cliente','gestion')\">Cliente</button> <button onclick=\"adminVerComo('comercio','gestion')\">Comercio</button> <button onclick=\"adminVerComo('profesional','gestion')\">Profesional</button> <button onclick=\"adminVerComo('comercio','crm')\">CRM comercio</button> <button onclick=\"adminVerComo('comercio','crm-equipos')\">CRM empresas</button></p>"
++"<p><b>Todas las pantallas:</b> "+["inicio","servicios","profesionales","publicidad","referidos","cobros","billetera","crm","crm-equipos","crm-venta","gestion","registro","ingreso"].map(p=>"<button onclick=\"ver('"+p+"')\">"+p+"</button>").join(" ")+"</p>"
 +"<label>Entrar al CRM de una empresa</label><select id='adminEmpresa'>"+empresas.map(e=>"<option>"+e+"</option>").join("")+"</select>"
 +"<p><button onclick='adminEntrarEmpresa()'>Entrar como oficina a esa empresa</button></p></div>"
 +Object.keys(d).map(k=>"<details class='card'><summary><b>"+k+"</b>: "+(Array.isArray(d[k])?d[k].length+" registro(s)":(d[k]&&d[k].error?"tabla no creada todavía en la base de datos":""))+"</summary><pre style='white-space:pre-wrap;font-size:12px'>"+JSON.stringify(d[k],null,1).slice(0,6000)+"</pre></details>").join("");
@@ -885,6 +886,8 @@ msg("adminMsg","Acceso de administrador activado: ves todo el sistema.");}catch(
 function adminEntrarEmpresa(){let e=$("adminEmpresa").value;if(!e)return;
 $("eqEmpresa").value=e;$("eqRol").value="oficina";$("eqNombre").value="Administrador NODO";
 ver("crm-equipos");cargarRutasCRM();cargarProductosCRM();cargarVentasCRM();}
+function adminVerComo(rol,seccion){sesion={id:"administrador",nombre:"Administrador NODO",usuario:"administrador",rol:rol,whatsapp:"",correo:"",rubro:"",plan:rol,estado_pago:"pagado",fecha_vencimiento:"",codigo_qr:""};
+pintarSesion();ver(seccion);}
 
 let productosCRM=[],ventasCRM=[];
 async function importarProductosCRM(){try{let empresa=$("eqEmpresa").value.trim();if(!empresa)throw new Error("Primero escribí tu empresa arriba.");
