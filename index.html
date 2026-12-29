@@ -36,7 +36,38 @@ nav button:hover,.solapa button:hover{background:#bfe0f5;color:#073a5e;box-shado
 .accion:hover b{color:#073a5e}.accion:hover span{color:#234}
 button:focus-visible,a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
 button:disabled{opacity:.55;cursor:wait}
-.acceso-nodo{font-size:13px;color:#789;margin-top:22px}.acceso-nodo summary{cursor:pointer}</style></head><body>
+.acceso-nodo{font-size:13px;color:#789;margin-top:22px}.acceso-nodo summary{cursor:pointer}
+/* CRM equipos: computadora completa / telefono simple */
+#crmNav{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;position:sticky;top:0;background:#f4f9fd;z-index:4}
+#crmNav button{white-space:nowrap;background:#e8f4fc;color:#0b4f82;padding:10px 14px}
+#crmNav button.activo{background:#1479c9;color:#fff}
+.kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.kpi{background:#eef6fd;border:1px solid #cfe6f7;border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:24px;color:#0b4f82;margin-top:4px}
+.grafico{display:flex;align-items:flex-end;gap:14px;min-height:190px;border-bottom:2px solid #bcd8ee;padding:14px 4px 0;overflow-x:auto}
+.grafMes{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:76px}
+.grafBarras{display:flex;align-items:flex-end;gap:4px;height:130px}
+.grafBarra{width:24px;border-radius:6px 6px 0 0;min-height:2px}
+.grafVenta{background:#1479c9}.grafCobro{background:#39a96b}
+.grafMes small{text-align:center;color:#456;line-height:1.35}
+.pipeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.pipeCol{background:#f4f9fd;border:1px solid #dbeaf7;border-radius:14px;padding:12px}
+.pipeCol h5{margin:0 0 8px;color:#0b4f82;font-size:16px}
+.pipeCard{background:#fff;border:1px solid #dbeaf7;border-radius:10px;padding:9px;margin:8px 0}
+body.crm-calle #panelCentral{display:none}
+body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
+@media(min-width:900px){
+ main{max-width:1280px}
+ #crm-equipos.activa{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:20px;align-items:start}
+ #crm-equipos>*{grid-column:2;min-width:0}
+ #crm-equipos>#crmNav{grid-column:1;grid-row:1/span 30;flex-direction:column;overflow:visible;top:90px;background:#0b4f82;border-radius:16px;padding:14px}
+ #crmNav button{text-align:left;background:transparent;color:#fff}
+ #crmNav button.activo{background:#1479c9}
+ body.crm-calle #crm-equipos.activa{display:block}
+ body.crm-calle #crmNav{flex-direction:row;background:#f4f9fd}
+ body.crm-calle #crmNav button{color:#0b4f82}
+}
+</style></head><body>
 <header><div class="fila-superior"><h1>NODO<small>ARGENTINA</small></h1><div class="acceso-superior"><button class="btn-iniciar" onclick="ver('ingreso')">Iniciar sesión</button><button id="btnSalir" onclick="salir()" style="display:none">Salir</button></div></div><nav>
 <button onclick="ver('inicio')">Inicio</button>
 <span class="menu-servicios"><button onclick="document.getElementById('solapaServicios').classList.toggle('abierta')">Servicios ▾</button><span id="solapaServicios" class="solapa">
@@ -219,7 +250,7 @@ button:disabled{opacity:.55;cursor:wait}
 <p>Primero escribí tu empresa abajo en “Tu acceso al equipo” y tocá Ver rutas: acá arriba aparece todo junto, como en la reunión de fin de mes.</p>
 <label>Período</label><select id="rankPeriodo" onchange="cargarPanelCentral()"><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="todo">Todo</option></select>
 <p><button onclick="cargarPanelCentral()">Actualizar panel</button></p>
-<div id="panelKpis"></div>
+<div id="panelKpis"></div><h4>Ventas vs. cobranza</h4><div id="graficoVC"></div><h4>Pipeline comercial y cartera</h4><div id="pipelineCRM"></div>
 <h4>Ranking de ventas</h4><div id="rankVentas"><p>Todavía sin ventas en el período.</p></div>
 <h4>Ranking de cobranza</h4><div id="rankCobranza"><p>Todavía sin cobranza en el período.</p></div>
 <details class="card"><summary><b>Configurar rankings de mi empresa</b></summary>
@@ -978,5 +1009,57 @@ let filas=Object.values(reg).sort((a,b)=>b.total-a.total);
 $("controlRegistros").innerHTML=filas.length?filas.map(f=>"<p><b>"+f.nombre+"</b> · Registros "+f.total
 +" · Clientes únicos "+f.claves.size+" · Duplicados "+(f.total-f.claves.size)+"</p>").join("")
 :"<p>Todavía sin registros.</p>";};
+
+function esRolCalleCRM(){return["asesor","cobrador","asesor_cobrador","vendedor"].includes($("eqRol").value);}
+function armarNavCRM(){let sec=$("crm-equipos");if(!sec||$("crmNav"))return;
+let nav=document.createElement("div");nav.id="crmNav";
+sec.insertBefore(nav,sec.children[2]||null);
+let items=[["Panel","panelCentral",0],["Acceso",null,1],["Cartera",null,1],["Productos",null,0],["Venta en cuotas",null,1],["Ruta",null,1]];
+let cards=[...sec.querySelectorAll(":scope > .card")];
+cards.forEach((c,i)=>c.id=c.id||"crmCard"+i);
+let destino={Panel:"panelCentral"};
+cards.forEach(c=>{let h=(c.querySelector("h3")||{}).textContent||"";
+if(h.includes("Tu acceso"))destino["Acceso"]=c.id;
+if(h.includes("Subir cartera"))destino["Cartera"]=c.id;
+if(h.includes("Productos"))destino["Productos"]=c.id;
+if(h.includes("Vender a un cliente"))destino["Venta en cuotas"]=c.id;
+if(h.includes("Ruta y resultados"))destino["Ruta"]=c.id;});
+nav.innerHTML=items.map(([t,,calle])=>"<button data-calle='"+calle+"' onclick=\"irCardCRM('"+destino[t]+"',this)\">"+t+"</button>").join("");
+aplicarVistaCRM();}
+function irCardCRM(id,btn){document.querySelectorAll("#crmNav button").forEach(b=>b.classList.remove("activo"));
+if(btn)btn.classList.add("activo");let el=$(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
+function aplicarVistaCRM(){let calle=esRolCalleCRM();document.body.classList.toggle("crm-calle",calle);
+document.querySelectorAll("#crmNav button").forEach(b=>{b.style.display=(!calle||b.dataset.calle==="1")?"":"none";});}
+function fechaHistorialCRM(h){let p=(h.fecha||"").split("/");return p.length===3?new Date(p[2],p[1]-1,p[0]):null;}
+function renderGraficoPipelineCRM(){let g=$("graficoVC"),p=$("pipelineCRM");if(!g||!p)return;
+let meses=[],hoy=new Date();
+for(let i=5;i>=0;i--){let f=new Date(hoy.getFullYear(),hoy.getMonth()-i,1);
+meses.push({clave:f.getFullYear()+"-"+f.getMonth(),nombre:f.toLocaleDateString("es-AR",{month:"short"}),venta:0,cobro:0});}
+ventasCRM.forEach(v=>{let f=new Date(v.created_at);let x=meses.find(m=>m.clave===f.getFullYear()+"-"+f.getMonth());
+if(x)x.venta+=Number(v.total||0);});
+rutasCRM.forEach(r=>historialCRM(r).forEach(h=>{let f=fechaHistorialCRM(h);if(!f)return;
+let x=meses.find(m=>m.clave===f.getFullYear()+"-"+f.getMonth());if(x)x.cobro+=Number(h.monto||0);}));
+let max=Math.max(1,...meses.flatMap(m=>[m.venta,m.cobro]));
+if(!meses.some(m=>m.venta||m.cobro)){g.innerHTML="<p>Todavía no hay ventas ni cobros cargados para graficar.</p>";}
+else g.innerHTML="<p><span style='color:#1479c9'>■</span> Ventas &nbsp; <span style='color:#39a96b'>■</span> Cobranza</p><div class='grafico'>"
++meses.map(m=>"<div class='grafMes'><div class='grafBarras'>"
++"<div class='grafBarra grafVenta' style='height:"+Math.max(2,m.venta/max*130)+"px'></div>"
++"<div class='grafBarra grafCobro' style='height:"+Math.max(2,m.cobro/max*130)+"px'></div></div>"
++"<small><b>"+m.nombre+"</b><br>"+pesos(m.venta)+"<br>"+pesos(m.cobro)+"</small></div>").join("")+"</div>";
+let etapas=[["pendiente","Pendiente de visita"],["cliente","Cliente"],["verde","Al día"],["amarillo","Atraso leve"],["rojo","En mora"]];
+p.innerHTML="<div class='pipeline'>"+etapas.map(([clave,titulo])=>{
+let lista=rutasCRM.filter(x=>(x.estado||"pendiente")===clave);
+return"<div class='pipeCol'><h5>"+titulo+" ("+lista.length+")</h5>"
++(lista.length?lista.slice(0,12).map(x=>"<div class='pipeCard'><b>"+(x.cliente||"Sin nombre")+"</b><br><small>"
++(x.zona||"")+(x.vendedor?" · "+x.vendedor:"")+"</small></div>").join(""):"<p>Sin clientes.</p>")+"</div>";}).join("")+"</div>";}
+const _cargarPanelCentralVisual=cargarPanelCentral;
+cargarPanelCentral=async function(){aplicarVistaCRM();await _cargarPanelCentralVisual();
+let k=$("panelKpis");if(k&&k.textContent.includes("·")&&!k.querySelector(".kpiGrid")){
+let partes=k.textContent.split("·").map(x=>x.trim());
+k.innerHTML="<div class='kpiGrid'>"+partes.map(x=>{let i=x.lastIndexOf(":");
+return"<div class='kpi'>"+x.slice(0,i)+"<b>"+x.slice(i+1).trim()+"</b></div>";}).join("")+"</div>";}
+renderGraficoPipelineCRM();};
+document.addEventListener("DOMContentLoaded",()=>{armarNavCRM();
+let rol=$("eqRol");if(rol)rol.addEventListener("change",aplicarVistaCRM);});
 </script>
 </body></html>
