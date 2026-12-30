@@ -82,12 +82,23 @@ async def home():
     p=Path("index.html")
     return HTMLResponse(p.read_text(encoding="utf-8") if p.exists() else "<h1>NODO Argentina</h1>")
 @app.get("/health")
-async def health(): return {"ok":True,"canva_configurado":CANVA_ACTIVO,"planes":PLANES}
+async def health(): return {"ok":True,"canva_configurado":CANVA_ACTIVO,"correo_configurado":bool(SMTP_CORREO and SMTP_PASSWORD),"mercadopago_configurado":bool(MP_ACCESS_TOKEN),"planes":PLANES}
 @app.get("/api/planes")
 async def planes(): return PLANES
 @app.get("/api/config-publica")
 async def config_publica(): return {"planes":PLANES,"correo":"nodo.cliente@gmail.com","pais":"Argentina"}
 
+
+def enviar_correo(destino,asunto,texto):
+    if not (destino and SMTP_CORREO and SMTP_PASSWORD): return False
+    try:
+        import smtplib; from email.message import EmailMessage
+        m=EmailMessage(); m["Subject"]=asunto; m["From"]=f"NODO Argentina <{SMTP_CORREO}>"; m["Reply-To"]="nodo.cliente@gmail.com"; m["To"]=destino; m.set_content(texto)
+        with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=20) as smtp:
+            smtp.login(SMTP_CORREO,SMTP_PASSWORD); smtp.send_message(m)
+        return True
+    except Exception:
+        return False
 class Registro(BaseModel):
     nombre:str; usuario:str; clave:str; whatsapp:str=""; correo:str=""; rol:str="cliente"
     rubro:str=""; oficios:List[str]=[]; otro_oficio:str=""; codigo_referido:str=""
@@ -98,9 +109,11 @@ async def registro(d:Registro):
     if d.correo and not _re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$",d.correo): raise HTTPException(400,"Revisa tu correo")
     tel=_re.sub(r"\D","",d.whatsapp or "")
     if d.whatsapp and not (8<=len(tel)<=15): raise HTTPException(400,"Revisa tu WhatsApp")
-    for campo,valor in [("usuario",d.usuario),("correo",d.correo),("whatsapp",d.whatsapp)]:
+    for campo,valor,aviso in [("usuario",d.usuario,"Ese usuario ya existe. Elegi otro usuario o ingresa con tu cuenta."),
+    ("correo",d.correo,"Ese correo ya tiene una cuenta. Ingresa con tu usuario o usa otro correo."),
+    ("whatsapp",d.whatsapp,"Ese WhatsApp ya tiene una cuenta. Ingresa con tu usuario o usa otro numero.")]:
         if valor and await listar("usuarios",f"?select=id&{campo}=eq.{valor}&limit=1"):
-            raise HTTPException(400,"Ya tenes una cuenta con ese dato. Ingresa con tu usuario.")
+            raise HTTPException(400,aviso)
     salt,h=hash_clave(d.clave)
     oficios=list(d.oficios)+([d.otro_oficio] if d.otro_oficio else [])
     payload={"id":str(uuid.uuid4()),"nombre":d.nombre,"usuario":d.usuario,"clave_hash":h,"clave_salt":salt,
@@ -110,7 +123,9 @@ async def registro(d:Registro):
     r=await insertar("usuarios",payload)
     if d.rol=="profesional":
         await insertar("profesionales",{"id":payload["id"],"nombre":d.nombre,"whatsapp":d.whatsapp,"oficios":oficios,"activo":True,"created_at":now()})
-    return {"ok":True,"usuario_id":payload["id"],"rol":d.rol,"precio":PLANES[d.rol],"codigo_qr":payload["codigo_qr"]}
+    correo_ok=enviar_correo(d.correo,"Bienvenido a NODO Argentina",
+    f"Hola {d.nombre}. Tu cuenta de {d.rol} en NODO Argentina ya esta creada. Tu usuario es {d.usuario}. Para activar tu suscripcion paga tu plan desde Mi suscripcion o en efectivo con tu asesor. Si no creaste esta cuenta, escribinos a nodo.cliente@gmail.com.")
+    return {"ok":True,"usuario_id":payload["id"],"rol":d.rol,"precio":PLANES[d.rol],"codigo_qr":payload["codigo_qr"],"correo_enviado":correo_ok}
 class Ingreso(BaseModel): usuario:str; clave:str; rol:str=""
 @app.post("/api/ingreso")
 async def ingreso(d:Ingreso):
