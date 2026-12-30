@@ -1015,8 +1015,13 @@ $("rankVentas").innerHTML=tablaRankingCRM(rv,f=>" · "+f.cantidad+" venta(s)");
 $("rankCobranza").innerHTML=tablaRankingCRM(rc,f=>" · "+f.cobrados+" cobro(s) de "+f.clientes+" clientes"
 +(f.clientes?" · "+Math.round(f.cobrados/f.clientes*100)+"% de efectividad":""));
 let pendiente=rutasCRM.filter(x=>!x.rendido).reduce((a,x)=>a+Number(x.monto_cobrado||0),0);
-$("panelKpis").innerHTML="<p>Clientes en cartera: <b>"+rutasCRM.length+"</b> · Ventas del período: <b>"+pesos(rv.reduce((a,f)=>a+f.monto,0))
-+"</b> · Cobrado del período: <b>"+pesos(rc.reduce((a,f)=>a+f.monto,0))+"</b> · Sin rendir: <b>"+pesos(pendiente)+"</b></p>";
+let totV=rv.reduce((a,f)=>a+f.monto,0),totC=rc.reduce((a,f)=>a+f.monto,0);
+$("panelKpis").innerHTML="<div class='kpiGrid'>"
++"<div class='kpi' style='cursor:pointer' onclick=\"mostrarVistaCRM('ruta')\">Clientes en cartera<b>"+rutasCRM.length+"</b><small>Tocá para ver la ruta</small></div>"
++"<div class='kpi' style='cursor:pointer' onclick=\"mostrarVistaCRM('venta')\">Ventas del período<b>"+pesos(totV)+"</b><small>Tocá para ver ventas</small></div>"
++"<div class='kpi' style='cursor:pointer' onclick=\"mostrarVistaCRM('rankings')\">Cobrado del período<b>"+pesos(totC)+"</b><small>Tocá para ver rankings</small></div>"
++"<div class='kpi' style='cursor:pointer' onclick=\"mostrarVistaCRM('rendicion')\">Sin rendir<b>"+pesos(pendiente)+"</b><small>Tocá para rendir</small></div></div>"
++graficoBarrasCRM(totV,totC,pendiente);
 if(!$("contadorBilletes").innerHTML)$("contadorBilletes").innerHTML=BILLETES.map(b=>
 "<p>"+pesos(b)+" × <button onclick='sumarBillete("+b+",-1)'>−</button> <input id='bil_"+b+"' type='number' value='0' style='width:70px' oninput='totalRendicion()'> <button onclick='sumarBillete("+b+",1)'>+</button> = <span id='bilTot_"+b+"'>$0</span></p>").join("");
 totalRendicion();}
@@ -1226,6 +1231,11 @@ let items=[["Panel","panel",0],["Rankings","rankings",0],["Rendición","rendicio
 $("crmNav").innerHTML=items.map(([t,v,calle])=>
 "<button data-calle='"+calle+"' data-vista='"+v+"' onclick=\"mostrarVistaCRM('"+v+"')\">"+t+"</button>").join("");
 mostrarVistaCRM("acceso");}
+
+function graficoBarrasCRM(ventas,cobrado,pendiente){
+let max=Math.max(ventas,cobrado,pendiente,1);
+let barra=(t,v,c)=>"<p style='margin:8px 0'>"+t+": <b>"+pesos(v)+"</b></p><div style='background:#e8f4fc;border-radius:8px;height:22px'><div style='background:"+c+";height:22px;border-radius:8px;width:"+Math.max(v?4:0,Math.round(v/max*100))+"%'></div></div>";
+return "<h4>Ventas vs. cobranza</h4>"+barra("Ventas del período",ventas,"#1479c9")+barra("Cobrado del período",cobrado,"#39a96b")+barra("Sin rendir",pendiente,"#e8a13a");}
 function mostrarVistaCRM(vista){vistaCRMActual=vista;
 document.querySelectorAll("#crm-equipos > .card").forEach(c=>{
 c.style.display=c.dataset.vista===vista?"":"none";});
