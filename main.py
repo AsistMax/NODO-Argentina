@@ -93,7 +93,7 @@ def enviar_correo(destino,asunto,texto):
     if not (destino and SMTP_CORREO and SMTP_PASSWORD): return False
     try:
         import smtplib; from email.message import EmailMessage
-        m=EmailMessage(); m["Subject"]=asunto; m["From"]=f"NODO Argentina <{SMTP_CORREO}>"; m["Reply-To"]="nodo.cliente@gmail.com"; m["To"]=destino; m.set_content(texto)
+        m=EmailMessage(); m["Subject"]=asunto; m["From"]="NODO Argentina <"+SMTP_CORREO+">"; m["Reply-To"]="nodo.cliente@gmail.com"; m["To"]=destino; m.set_content(texto)
         with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=20) as smtp:
             smtp.login(SMTP_CORREO,SMTP_PASSWORD); smtp.send_message(m)
         return True

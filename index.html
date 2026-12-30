@@ -244,15 +244,15 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <div class="card"><h3>Tu suscripción</h3><p id="cobroMes"></p>
 <label>Plan</label><select id="cobroPlan"><option value="cliente">Cliente $2.700</option><option value="comercio">Comercio $19.900</option><option value="profesional">Profesional $5.000</option></select>
 <button onclick="pagarMP()">Pagar con Mercado Pago</button><div id="cobroMsg"></div>
-<p class="caption">Precio fijo por plan. El pago queda registrado por mes.</p></div>
-<div class="card"><h3>Caja del día</h3><p>Anotá lo que ya cobraste en tu comercio.</p>
+<p class="caption">Precio fijo por plan. El pago queda registrado por mes.</p><p>¿Preferís pagar en efectivo? Un asesor de NODO te cobra en tu comercio o domicilio y tu suscripción se activa en el momento, con comprobante.</p><a href="https://wa.me/5493834607740?text=Hola%20NODO%20Argentina%2C%20quiero%20pagar%20mi%20suscripcion%20en%20efectivo." target="_blank"><button>Pagar en efectivo con un asesor</button></a></div>
+<div class="card" id="cardCaja"><h3>Caja del día</h3><p>Anotá lo que ya cobraste en tu comercio.</p>
 <label>Apertura $</label><input id="cajaApertura" type="number" value="0">
 <label>Concepto</label><input id="ventaConcepto" placeholder="Ej: Venta en mostrador">
 <label>Monto $</label><input id="ventaMonto" type="number">
 <label>Medio</label><select id="ventaMedio"><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Mercado Pago</option><option>Transferencia</option></select>
 <label>Estado</label><select id="ventaEstado"><option>Pagado</option><option>No pagado</option></select>
 <button onclick="anotarVenta()">Anotar venta en caja</button><div id="cajaResumen"></div><div id="ventas"></div></div>
-<div class="card"><h3>Calculadora de descuento</h3>
+<div class="card" id="cardCalc"><h3>Calculadora de descuento</h3>
 <label>Compra $</label><input id="calcCompra" type="number"><label>Descuento %</label><input id="calcPct" type="number" value="10">
 <button onclick="calcularDescuento()">Calcular</button><div id="calcMsg"></div></div>
 <div class="card"><h3>Quién pagó y quién no</h3><div id="pagosMes"></div></div>
@@ -478,15 +478,18 @@ async function registrarse(){try{if($("regClave").value.length<6)throw new Error
  let d=await post("/api/registro",{nombre:$("regNombre").value,usuario:$("regUsuario").value,clave:$("regClave").value,whatsapp:$("regWa").value,correo:$("regCorreo").value,rol:$("regRol").value,rubro:$("regRubro").value||$("regNombreComercio").value,oficios:of,otro_oficio:"",codigo_referido:$("regRef").value});
  sesion={id:d.usuario_id,nombre:$("regNombre").value,usuario:$("regUsuario").value,rol:d.rol,whatsapp:$("regWa").value,correo:$("regCorreo").value,rubro:$("regRubro").value||$("regNombreComercio").value,plan:d.rol,estado_pago:"pendiente",fecha_vencimiento:"",codigo_qr:d.codigo_qr||""};
  localStorage.setItem("nodo_sesion",JSON.stringify(sesion));pintarSesion();
- msg("regMsg","Cuenta creada. Ya estás adentro como "+d.rol+".");ver("gestion");
- }catch(e){msg("regMsg",e.message,1);}}
+ msg("regMsg","Cuenta creada. Ya estás adentro como "+d.rol+(d.correo_enviado?". Te enviamos un correo de bienvenida.":"."));ver("gestion");
+ }catch(e){msg("regMsg",e.message,1);
+ if(/ya existe|ya tiene una cuenta/.test(e.message)){$("regMsg").innerHTML+="<p><button onclick=\"ver('ingreso')\">Ingresar con mi cuenta</button> <button onclick=\"ver('ingreso')\">Olvidé mi clave</button></p>";}}}
 async function ingresar(){try{let d=await post("/api/ingreso",{usuario:$("ingUsuario").value,clave:$("ingClave").value,rol:$("ingRol").value});let u=d.usuario||d;
  sesion={id:u.id,nombre:u.nombre||$("ingUsuario").value,usuario:u.usuario||"",rol:u.rol||"cliente",whatsapp:u.whatsapp||"",correo:u.correo||"",rubro:u.rubro||"",plan:u.plan||u.rol||"cliente",estado_pago:u.estado_pago||"",fecha_vencimiento:u.fecha_vencimiento||"",codigo_qr:u.codigo_qr||""};
  localStorage.setItem("nodo_sesion",JSON.stringify(sesion));pintarSesion();ver("gestion");
  }catch(e){msg("ingMsg",e.message,1);}}
 function salir(){limpiarClaves();sesion=null;localStorage.removeItem("nodo_sesion");pintarSesion();ver("inicio");}
 function pintarSesion(){$("btnSalir").style.display=sesion?"inline-block":"none";let bi=$("btnIniciar");if(bi)bi.style.display=sesion?"none":"inline-block";
- $("sesionInfo").textContent=sesion?("Hola, "+sesion.nombre+" · "+({cliente:"Cliente",comercio:"Comercio",profesional:"Profesional"}[sesion.rol]||sesion.rol)):"";}
+ $("sesionInfo").textContent=sesion?("Hola, "+sesion.nombre+" · "+({cliente:"Cliente",comercio:"Comercio",profesional:"Profesional"}[sesion.rol]||sesion.rol)):"";
+let esComercio=!sesion||sesion.rol==="comercio"||sesion.rol==="admin";
+["cardCaja","cardCalc"].forEach(id=>{let e=$(id);if(e)e.style.display=esComercio?"":"none";});}
 async function buscar(){try{let d=await api("/api/buscar?q="+encodeURIComponent($("q").value)+"&ciudad="+encodeURIComponent($("ciudad").value));
  let r=d.resultados||d||[];if(!r.length){$("resultados").innerHTML='<div class="card">Todavía no hay resultados para esa búsqueda. Probá con otra palabra o ciudad.</div>';return;}
  $("resultados").innerHTML=r.map(x=>'<div class="card"><h3>'+(x.nombre||x.comercio||"")+'</h3><p>'+(x.rubro||(x.oficios||[]).join(", ")||"")+' '+(x.ciudad||"")+'</p>'+(x.whatsapp?'<a href="https://wa.me/'+x.whatsapp.replace(/\D/g,"")+'?text='+encodeURIComponent("Hola, te encontré en NODO Argentina.")+'" target="_blank"><button>Contactar por WhatsApp</button></a>':"")+'</div>').join("");
