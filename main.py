@@ -35,7 +35,7 @@ ADMIN_KEY=env("ADMIN_KEY")
 WHATSAPP_TOKEN=env("WHATSAPP_TOKEN","WHATSAPP_CLOUD_TOKEN")
 WHATSAPP_PHONE_ID=env("WHATSAPP_PHONE_ID"); WHATSAPP_VERIFY_TOKEN=env("WHATSAPP_VERIFY_TOKEN"); WHATSAPP_WABA_ID=env("WHATSAPP_WABA_ID")
 MP_ACCESS_TOKEN=env("MP_ACCESS_TOKEN"); MP_PUBLIC_KEY=env("MP_PUBLIC_KEY"); MP_COMMISSION_EMAIL=env("MP_COMMISSION_EMAIL")
-META_ACCESS_TOKEN=env("META_ACCESS_TOKEN"); GROQ_API_KEY=env("GROQ_API_KEY")
+META_ACCESS_TOKEN=env("META_ACCESS_TOKEN"); GROQ_API_KEY=env("GROQ_API_KEY"); IDEOGRAM_API_KEY=env("IDEOGRAM_API_KEY")
 SMTP_CORREO=env("SMTP_CORREO","SMTP_USER"); SMTP_PASSWORD=env("SMTP_PASSWORD","SMTP_PASS")
 FIREBASE_STORAGE_BUCKET=env("FIREBASE_STORAGE_BUCKET")
 # Canva futuro: cargar en Render cuando este Pro / app aprobada. Sin claves = apagado, no rompe.
@@ -48,7 +48,7 @@ PLANES={"cliente":2700,"comercio":19900,"profesional":5000}
 COSTO_BASE_DIA_1000=4100
 def precio_publicidad(dias=1,personas=1000):
     costo=round(COSTO_BASE_DIA_1000*dias*(personas/1000))
-    total=round(costo*1.25)
+    total=int(round(costo*1.25/500.0)*500)
     return {"costo_interno":costo,"precio_final":total,"comision_referido":round(costo*0.10),"ganancia_nodo":round(costo*0.15),"dias":dias,"personas":personas}
 
 app=FastAPI(title="NODO Argentina")
@@ -185,6 +185,71 @@ async def ver_promos(): return await listar("promociones")
 async def publicidad_precio(dias:int=1,personas:int=1000):
     p=precio_publicidad(dias,personas)
     return {"precio_final":p["precio_final"],"dias":dias,"personas":personas,"donde_sale":["Google","Meta","WhatsApp"]}
+
+async def contador_disenos(clave):
+    try:
+        filas=await listar("disenos_contador",f"?select=*&clave=eq.{clave}&limit=1")
+        if filas: return filas[0]
+        fila={"clave":clave,"usados":0,"extra":0}
+        await insertar("disenos_contador",fila); return fila
+    except Exception:
+        return None
+@app.post("/api/publicidad/diseno-ia")
+async def diseno_ia(datos:dict):
+    """Ideogram genera 3 flyers unicos. Sin saldo devuelve sin_saldo y el frente usa el motor propio."""
+    if not IDEOGRAM_API_KEY:
+        return {"sin_saldo":True,"motivo":"no_configurado"}
+    comercio=str(datos.get("comercio",""))[:80]; titulo=str(datos.get("titulo",""))[:160]
+    clave=str(datos.get("clave","invitado"))[:120] or "invitado"
+    contador=await contador_disenos(clave)
+    if contador is not None:
+        limite=4+int(contador.get("extra") or 0)
+        if int(contador.get("usados") or 0)>=limite:
+            return {"limite":True,"usados":int(contador.get("usados") or 0),"limite":limite}
+    desc=str(datos.get("descripcion",""))[:240]; pedido=str(datos.get("pedido",""))[:400]
+    estilos=["bold modern advertising poster, vibrant gradient background, dynamic composition, professional social media ad",
+             "clean premium editorial poster, lots of negative space, elegant typography, soft light, professional social media ad",
+             "dark premium poster, neon glow accents, cinematic lighting, luxury advertising style"]
+    import asyncio, base64 as _b64
+    async def una(estilo):
+        tipos={"flyer":("advertisement flyer, vertical poster","4x5"),
+               "logo":("minimal professional logo design on clean background, centered emblem","1x1"),
+               "menu":("restaurant menu / price list poster, dishes with prices listed clearly","4x5"),
+               "historia":("vertical social media story advertisement, bold and eye-catching","9x16"),
+               "cartel":("wide shop window sign poster, readable from far away","16x9")}
+        que,aspecto=tipos.get(str(datos.get("tipo","flyer")),tipos["flyer"])
+        prompt=(f'{estilo}. Argentine local business {que}. '
+                f'Business name text exactly: "{comercio}". Headline text exactly: "{titulo}". '
+                + (f'Secondary text exactly: "{desc}". ' if desc else "")
+                + (f'Client request: {pedido}. ' if pedido else "")
+                + 'All text in Spanish, perfectly spelled, large readable typography, '
+                  'leave clean space at the bottom for contact info, no phone numbers, no logos, no watermarks.')
+        async with httpx.AsyncClient(timeout=120) as cli:
+            r=await cli.post("https://api.ideogram.ai/v2/image/generate/ideogram-3",
+                headers={"Api-Key":IDEOGRAM_API_KEY},
+                data={"prompt":prompt,"style_type":"design","aspect_ratio":aspecto,
+                      "rendering_speed":"default","magic_prompt":"auto"})
+            if r.status_code==402: raise ValueError("sin_saldo")
+            r.raise_for_status()
+            item=(r.json().get("data") or [{}])[0]
+            url=item.get("url","")
+            if not url: raise ValueError("sin_imagen")
+            img=await cli.get(url,timeout=60); img.raise_for_status()
+            return "data:image/png;base64,"+_b64.b64encode(img.content).decode()
+    try:
+        idx=max(0,min(2,int(datos.get("estilo",0)))); imagenes=[await una(estilos[idx])]
+        restantes=None
+        if contador is not None:
+            usados=int(contador.get("usados") or 0)+1
+            try: await sb("PATCH","disenos_contador",{"usados":usados},f"?clave=eq.{clave}")
+            except Exception: pass
+            restantes=max(0,4+int(contador.get("extra") or 0)-usados)
+        return {"imagenes":imagenes,"restantes":restantes}
+    except ValueError as e:
+        if str(e)=="sin_saldo": return {"sin_saldo":True,"motivo":"sin_saldo"}
+        raise HTTPException(502,"No se pudo generar el diseno")
+    except Exception:
+        raise HTTPException(502,"No se pudo generar el diseno")
 @app.post("/api/publicidad/interpretar")
 async def interpretar_correccion(datos:dict):
     """IA que entiende la correccion escrita como habla el cliente, con errores incluidos."""
@@ -239,8 +304,11 @@ async def ver_publicidad(usuario_id:str=""):
     q=f"?select=*&usuario_id=eq.{usuario_id}&order=created_at.desc&limit=100" if usuario_id else "?select=*&order=created_at.desc&limit=100"
     return await listar("publicidad",q)
 @app.post("/api/publicidad/{pub_id}/aprobar")
-async def aprobar_publicidad(pub_id:str):
-    return await sb("PATCH","publicidad",{"estado":"aprobada_por_cliente"},f"?id=eq.{pub_id}")
+async def aprobar_publicidad(pub_id:str,datos:dict=None):
+    cambios={"estado":"aprobada_por_cliente"}
+    if datos and str(datos.get("diseno","")).startswith("data:image"):
+        cambios["archivo"]=datos["diseno"][:4000000]
+    return await sb("PATCH","publicidad",cambios,f"?id=eq.{pub_id}")
 @app.post("/api/publicidad/{pub_id}/corregir")
 async def corregir_publicidad(pub_id:str,d:dict):
     return await sb("PATCH","publicidad",{"estado":"correccion_pedida","comentario":d.get("correccion","")},f"?id=eq.{pub_id}")
@@ -327,7 +395,12 @@ async def webhook_mp(request:Request):
         if r.status_code<400:
             p=r.json(); estado=p.get("status","notificado"); monto=float(p.get("transaction_amount") or 0); usuario_id=str(p.get("external_reference") or "")
     await insertar("pagos",{"id":str(uuid.uuid4()),"pago_mp_id":pago_id,"usuario_id":usuario_id,"monto":monto,"datos":datos,"estado":estado,"created_at":now()})
-    if estado=="approved" and usuario_id:
+    if estado=="approved" and usuario_id.endswith("|disenos_extra"):
+        clave=usuario_id.split("|")[0]; fila=await contador_disenos(clave)
+        if fila is not None:
+            try: await sb("PATCH","disenos_contador",{"extra":int(fila.get("extra") or 0)+6},f"?clave=eq.{clave}")
+            except Exception: pass
+    elif estado=="approved" and usuario_id:
         vence=(date.today()+timedelta(days=30)).isoformat()
         await sb("PATCH","usuarios",{"estado_pago":"pagado","fecha_vencimiento":vence,"activo":True},f"?id=eq.{usuario_id}")
         if monto: await generar_comision_referido(usuario_id,monto)
@@ -338,7 +411,7 @@ async def webhook_mp(request:Request):
 @app.get("/api/admin/todo")
 async def admin_todo(x_admin_key:Optional[str]=Header(None)):
     exigir_admin(x_admin_key)
-    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos","comisiones","rendiciones","comprobantes","crm_clientes","crm_rutas","crm_productos","crm_ventas"]
+    tablas=["usuarios","comercios","profesionales","promociones","publicidad","turnos","pagos","referidos","cierres_referidos","descuentos","comisiones","rendiciones","comprobantes","crm_clientes","crm_rutas","crm_productos","crm_ventas","disenos_contador"]
     salida={}
     for t in tablas:
         try: salida[t]=await listar(t,"?select=*&limit=200")
