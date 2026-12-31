@@ -169,14 +169,14 @@ async def crear_turno(d:Turno):
 @app.get("/api/turnos")
 async def ver_turnos(): return await listar("turnos")
 
-class Promo(BaseModel): comercio_id:str=""; comercio:str=""; titulo:str; descripcion:str=""; descuento:int=0; porcentaje:int=0; fecha:str=""
+class Promo(BaseModel): whatsapp:str=""; comercio_id:str=""; comercio:str=""; titulo:str; descripcion:str=""; descuento:int=0; porcentaje:int=0; fecha:str=""
 @app.post("/api/promociones")
 async def crear_promo(d:Promo):
     pct=d.porcentaje or d.descuento
     if pct<5: raise HTTPException(400,"El descuento minimo es 5%")
     return await insertar("promociones",{"id":str(uuid.uuid4()),"comercio_id":d.comercio_id or d.comercio,
     "comercio":d.comercio or d.comercio_id,"titulo":d.titulo,"descripcion":d.descripcion,
-    "descuento":pct,"porcentaje":pct,"fecha":d.fecha or date.today().isoformat(),"created_at":now()})
+    "descuento":pct,"porcentaje":pct,"whatsapp":d.whatsapp,"fecha":d.fecha or date.today().isoformat(),"created_at":now()})
 @app.get("/api/promociones")
 async def ver_promos(): return await listar("promociones")
 
@@ -194,6 +194,14 @@ async def contador_disenos(clave):
         await insertar("disenos_contador",fila); return fila
     except Exception:
         return None
+@app.get("/api/sesion/{usuario_id}")
+async def sesion_estado(usuario_id:str):
+    filas=await listar("usuarios",f"?select=id,nombre,rol,plan,estado_pago,fecha_vencimiento&id=eq.{usuario_id}&limit=1")
+    return {"usuario":filas[0] if filas else None}
+@app.delete("/api/publicidad/{pub_id}")
+async def eliminar_publicidad(pub_id:str):
+    await sb("DELETE","publicidad",None,f"?id=eq.{pub_id}")
+    return {"ok":True}
 @app.post("/api/publicidad/diseno-ia")
 async def diseno_ia(datos:dict):
     """Ideogram genera 3 flyers unicos. Sin saldo devuelve sin_saldo y el frente usa el motor propio."""
@@ -201,6 +209,15 @@ async def diseno_ia(datos:dict):
         return {"sin_saldo":True,"motivo":"no_configurado"}
     comercio=str(datos.get("comercio",""))[:80]; titulo=str(datos.get("titulo",""))[:160]
     clave=str(datos.get("clave","invitado"))[:120] or "invitado"
+    if clave!="administrador":
+        try:
+            filas=await listar("usuarios",f"?select=estado_pago,fecha_vencimiento&id=eq.{clave}&limit=1")
+            u=filas[0] if filas else {}
+            vence=str(u.get("fecha_vencimiento") or "")
+            if u.get("estado_pago")!="pagado" or (vence and vence<date.today().isoformat()):
+                return {"sin_pago":True}
+        except Exception:
+            return {"sin_pago":True}
     contador=await contador_disenos(clave)
     if contador is not None:
         limite=4+int(contador.get("extra") or 0)
