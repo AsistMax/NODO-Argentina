@@ -185,6 +185,39 @@ async def ver_promos(): return await listar("promociones")
 async def publicidad_precio(dias:int=1,personas:int=1000):
     p=precio_publicidad(dias,personas)
     return {"precio_final":p["precio_final"],"dias":dias,"personas":personas,"donde_sale":["Google","Meta","WhatsApp"]}
+@app.post("/api/publicidad/interpretar")
+async def interpretar_correccion(datos:dict):
+    """IA que entiende la correccion escrita como habla el cliente, con errores incluidos."""
+    if not GROQ_API_KEY:
+        raise HTTPException(503,"IA no configurada")
+    correccion=str(datos.get("correccion",""))[:500]
+    prompt=("Sos el disenador de NODO Argentina. Un comercio pide una correccion de su flyer. "
+      "Puede escribir con errores, sin mayusculas y abreviado: interpretalo igual.\n"
+      f"Comercio: {datos.get('comercio','')}\nTitulo actual: {datos.get('titulo','')}\n"
+      f"Descripcion actual: {datos.get('descripcion','')}\nPedido del cliente: {correccion}\n\n"
+      "Respondé SOLO un JSON valido, sin texto extra, con estas claves:\n"
+      '{"estilo":0,"paleta":0,"titulo":"","descripcion":"","respuesta":""}\n'
+      "estilo: 0=impacto foto total, 1=editorial blanco limpio, 2=premium oscuro elegante. "
+      "paleta: 0=naranja/rosa, 1=azul/celeste, 2=verde, 3=violeta, 4=rojo, 5=azul/verde. "
+      "titulo y descripcion: solo si pide cambiarlos o mejorarlos, si no dejalos vacios. "
+      "Si pide recomendacion, elegi vos lo mejor para su rubro y explicalo en respuesta. "
+      "respuesta: una frase corta y amable en espanol rioplatense contando que cambiaste.")
+    try:
+        async with httpx.AsyncClient(timeout=30) as cli:
+            r=await cli.post("https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization":f"Bearer {GROQ_API_KEY}"},
+                json={"model":"llama-3.3-70b-versatile","temperature":0.4,
+                      "messages":[{"role":"user","content":prompt}]})
+            r.raise_for_status()
+            texto=r.json()["choices"][0]["message"]["content"]
+        import json as _json
+        ini,fin=texto.find("{"),texto.rfind("}")
+        salida=_json.loads(texto[ini:fin+1])
+        salida["estilo"]=max(0,min(2,int(salida.get("estilo",0))))
+        salida["paleta"]=max(0,min(5,int(salida.get("paleta",0))))
+        return salida
+    except Exception:
+        raise HTTPException(502,"La IA no respondio, se usa el interprete de respaldo")
 @app.post("/api/publicidad")
 async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descripcion:str=Form(""),
     whatsapp_comercio:str=Form(...),dias:int=Form(1),personas:int=Form(1000),codigo_referido:str=Form(""),miniatura:str=Form(""),

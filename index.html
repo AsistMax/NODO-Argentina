@@ -247,7 +247,7 @@ body.crm-calle #crm-equipos .card button{min-height:52px;font-size:17px}
 <p class="caption">Precio fijo por plan. El pago queda registrado por mes.</p><p>¿Preferís pagar en efectivo? Un asesor de NODO te cobra en tu comercio o domicilio y tu suscripción se activa en el momento, con comprobante.</p><a href="https://wa.me/5493834607740?text=Hola%20NODO%20Argentina%2C%20quiero%20pagar%20mi%20suscripcion%20en%20efectivo." target="_blank"><button>Pagar en efectivo con un asesor</button></a></div>
 <div class="card" id="cardCaja"><h3>Caja del día</h3><p>Anotá lo que ya cobraste en tu comercio.</p>
 <label>Apertura $</label><input id="cajaApertura" type="number" value="0">
-<label>Concepto</label><input id="ventaConcepto" placeholder="Ej: Venta en mostrador">
+<label>Canal de venta</label><select id="ventaConcepto"><option>Mostrador</option><option>Local</option><option>Delivery</option><option>Envíos</option><option>Encargos</option><option>Pedidos app</option><option>WhatsApp</option><option>Teléfono</option><option>Cuenta corriente</option><option>Otro</option></select><label>Detalle (opcional)</label><input id="ventaDetalle" placeholder="Ej: 2 gaseosas, cliente Juan">
 <label>Monto $</label><input id="ventaMonto" type="number">
 <label>Medio</label><select id="ventaMedio"><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Mercado Pago</option><option>Transferencia</option></select>
 <label>Estado</label><select id="ventaEstado"><option>Pagado</option><option>No pagado</option></select>
@@ -568,42 +568,110 @@ function miniaturaPub(){return new Promise(res=>{let img=new Image();img.onload=
  c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.72));};
  img.onerror=()=>res("");img.src=window.pubImgData;});}
 let pubDisenoElegido=0,pubListaCache=[];
+let pubVariante=0;const PALETAS=[["#ff7a18","#e91e63"],["#1479c9","#39c2d7"],["#1ebe5d","#0b8a4b"],["#7b2ff7","#e91e63"],["#e63946","#ff7a18"],["#0b4f7c","#1ebe5d"]];
 function dibujarDiseno(n,img){
  let c=document.createElement("canvas");c.width=1080;c.height=1350;let x=c.getContext("2d");
- let comercio=$("pubComercio").value||"Tu comercio",titulo=$("pubTitulo").value||"",desc=$("pubDesc").value||"",wa=$("pubWa").value||"";
- function foto(y,h){if(!img)return;let e=Math.max(1080/img.width,h/img.height),w=img.width*e,hh=img.height*e;
-  x.save();x.beginPath();x.rect(0,y,1080,h);x.clip();x.drawImage(img,(1080-w)/2,y+(h-hh)/2,w,hh);x.restore();}
- function marca(){if(window.pubLogoImg){let e=Math.min(220/window.pubLogoImg.width,150/window.pubLogoImg.height);x.save();x.fillStyle="rgba(255,255,255,.92)";x.beginPath();x.roundRect(36,36,window.pubLogoImg.width*e+24,window.pubLogoImg.height*e+24,18);x.fill();x.drawImage(window.pubLogoImg,48,48,window.pubLogoImg.width*e,window.pubLogoImg.height*e);x.restore();} x.textAlign="right";x.fillStyle="rgba(11,95,165,.92)";x.font="bold 34px Arial";x.fillText("NODO",1032,1306);
-  x.fillStyle="rgba(56,163,209,.95)";x.font="bold 19px Arial";x.fillText("A R G E N T I N A",1032,1332);x.textAlign="left";}
- function texto(txt,y,max,alto){let ps=txt.split(" "),ln="",yy=y;
-  for(let pa of ps){if(x.measureText(ln+pa).width>max&&ln){x.fillText(ln,48,yy);yy+=alto;ln="";}ln+=pa+" ";}
-  if(ln)x.fillText(ln,48,yy);return yy+alto;}
- if(n===0){x.fillStyle="#fff";x.fillRect(0,0,1080,1350);foto(0,720);x.fillStyle="#0b5fa5";x.fillRect(0,720,1080,14);
-  x.fillStyle="#123";x.font="bold 68px Arial";let y=texto(comercio,828,760,76);
-  x.fillStyle="#0b5fa5";x.font="bold 58px Arial";y=texto(titulo,y+8,984,66);
-  x.fillStyle="#345";x.font="38px Arial";texto(desc,y+4,760,46);
-  x.fillStyle="#0b5fa5";x.font="bold 42px Arial";x.fillText("WhatsApp: "+wa,48,1300);
- }else if(n===1){foto(0,1350);let g=x.createLinearGradient(0,680,0,1350);
-  g.addColorStop(0,"rgba(4,47,84,0)");g.addColorStop(1,"rgba(4,47,84,.94)");x.fillStyle=g;x.fillRect(0,680,1080,670);
-  x.fillStyle="#fff";x.font="bold 74px Arial";let y=texto(titulo,1000,900,82);
-  x.font="bold 50px Arial";y=texto(comercio,y+6,760,58);x.font="38px Arial";texto(desc,y+2,760,46);
-  x.fillStyle="#7fd1f7";x.font="bold 44px Arial";x.fillText("WhatsApp: "+wa,48,1300);
- }else{x.fillStyle="#0b5fa5";x.fillRect(0,0,1080,400);x.fillStyle="#fff";x.font="bold 78px Arial";texto(titulo,150,984,86);
-  x.font="bold 44px Arial";x.fillText(comercio,48,340);foto(400,640);
-  x.fillStyle="#fff";x.fillRect(0,1040,1080,310);x.fillStyle="#345";x.font="40px Arial";texto(desc,1128,760,48);
-  x.fillStyle="#0b5fa5";x.font="bold 44px Arial";x.fillText("WhatsApp: "+wa,48,1300);}
- marca();return c;}
+ let comercio=($("pubComercio").value||"Tu comercio").trim(),titulo=($("pubTitulo").value||"").trim(),
+ desc=($("pubDesc").value||"").trim(),wa=($("pubWa").value||"").trim();
+ let mPct=titulo.match(/(\d{1,3})\s*%/),pct=mPct?mPct[1]+"%":"";
+ let tituloSinPct=pct?titulo.replace(mPct[0],"").replace(/\s+/g," ").trim():titulo;
+ function foto(px,py,w,h,r){if(!img)return false;let e=Math.max(w/img.width,h/img.height),iw=img.width*e,ih=img.height*e;
+  x.save();x.beginPath();x.roundRect(px,py,w,h,r||0);x.clip();if(e>1.6)x.filter="blur(2px) saturate(1.12) contrast(1.03)";x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(img,px+(w-iw)/2,py+(h-ih)/2,iw,ih);x.restore();return true;}
+ function fondoFoto(){if(foto(0,0,1080,1350,0))return;let g=x.createLinearGradient(0,0,1080,1350);
+  g.addColorStop(0,"#0b4f7c");g.addColorStop(.55,"#1479c9");g.addColorStop(1,"#39c2d7");x.fillStyle=g;x.fillRect(0,0,1080,1350);}
+ function blob(px,py,r,color){let g=x.createRadialGradient(px,py,0,px,py,r);
+  g.addColorStop(0,color);g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();}
+ function texto(txt,px,y,max,alto){let ps=txt.split(" "),ln="",yy=y;
+  for(let pa of ps){if(x.measureText(ln+pa).width>max&&ln){x.fillText(ln,px,yy);yy+=alto;ln="";}ln+=pa+" ";}
+  if(ln)x.fillText(ln,px,yy);return yy+alto;}
+ function pill(px,py,txt,bg,fg,fs){x.font="bold "+fs+"px Arial";let w=x.measureText(txt).width+56;
+  x.fillStyle=bg;x.beginPath();x.roundRect(px,py,w,fs+34,(fs+34)/2);x.fill();
+  x.fillStyle=fg;x.fillText(txt,px+28,py+fs+8);return w;}
+ function logo(px,py,maxW,maxH){if(!window.pubLogoImg)return 0;let im=window.pubLogoImg,
+  e=Math.min(maxW/im.width,maxH/im.height),w=im.width*e,h=im.height*e;
+  x.save();x.shadowColor="rgba(0,0,0,.25)";x.shadowBlur=24;x.fillStyle="rgba(255,255,255,.96)";
+  x.beginPath();x.roundRect(px,py,w+36,h+36,26);x.fill();x.restore();
+  x.drawImage(im,px+18,py+18,w,h);return h+36;}
+ function badgePct(cx,cy,r){if(!pct)return;let g=x.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+  let pal=PALETAS[pubVariante%PALETAS.length];g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);
+  x.save();x.shadowColor="rgba(233,30,99,.5)";x.shadowBlur=40;x.fillStyle=g;
+  x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.restore();
+  x.strokeStyle="rgba(255,255,255,.85)";x.lineWidth=5;x.setLineDash([14,10]);
+  x.beginPath();x.arc(cx,cy,r-16,0,7);x.stroke();x.setLineDash([]);
+  x.fillStyle="#fff";x.textAlign="center";x.font="900 "+Math.round(r*.92)+"px Arial";
+  x.fillText(pct,cx,cy+r*.18);x.font="bold "+Math.round(r*.3)+"px Arial";
+  x.fillText("DE DESCUENTO",cx,cy+r*.58);x.textAlign="left";}
+ function nodo(fg){x.textAlign="right";x.fillStyle=fg;x.font="900 32px Arial";x.fillText("NODO",1024,1288);
+  x.globalAlpha=.75;x.font="bold 17px Arial";x.fillText("A R G E N T I N A",1024,1316);x.globalAlpha=1;x.textAlign="left";}
+ function waPill(px,py){if(wa)pill(px,py,"WhatsApp  "+wa,"#1ebe5d","#fff",40);}
+ if(n===0){ /* IMPACTO: foto total + vidrio + badge */
+  fondoFoto();
+  let g=x.createLinearGradient(0,520,0,1350);g.addColorStop(0,"rgba(3,25,45,0)");g.addColorStop(.45,"rgba(3,25,45,.55)");g.addColorStop(1,"rgba(3,25,45,.95)");
+  x.fillStyle=g;x.fillRect(0,520,1080,830);
+  blob(980,120,420,"rgba(57,194,215,.35)");blob(60,1240,380,"rgba(20,121,201,.4)");
+  logo(48,48,300,150);
+  badgePct(872,300,168);
+  x.fillStyle="rgba(255,255,255,.16)";x.beginPath();x.roundRect(48,742,984,470,36);x.fill();
+  x.strokeStyle="rgba(255,255,255,.35)";x.lineWidth=2;x.stroke();
+  pill(88,782,comercio.toUpperCase(),"rgba(255,255,255,.92)","#0b4f7c",34);
+  x.fillStyle="#fff";x.font="900 82px Arial";let y=texto(tituloSinPct||titulo,88,958,900,88);
+  x.fillStyle="rgba(255,255,255,.85)";x.font="40px Arial";if(desc)texto(desc,88,Math.min(y+6,1120),900,48);
+  waPill(88,1140);nodo("rgba(255,255,255,.9)");
+ }else if(n===1){ /* EDITORIAL: blanco, tipografia gigante, foto en arco */
+  x.fillStyle="#f4f9fd";x.fillRect(0,0,1080,1350);
+  blob(1020,60,520,"rgba(57,194,215,.35)");blob(-60,1300,460,"rgba(255,122,24,.22)");
+  let g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,"#1479c9");g.addColorStop(1,"#39c2d7");
+  x.fillStyle=g;x.fillRect(0,0,1080,18);
+  let lh=logo(56,64,320,150);
+  pill(56,64+lh+28,comercio.toUpperCase(),CLARO_FLYER,"#0b4f7c",34);
+  x.fillStyle="#0b2a44";x.font="900 96px Arial";
+  let y=texto(tituloSinPct||titulo,56,64+lh+220,700,100);
+  x.fillStyle="#44566b";x.font="42px Arial";if(desc)y=texto(desc,56,y+10,640,52);
+  badgePct(856,430,172);
+  if(img){x.save();x.shadowColor="rgba(11,79,124,.35)";x.shadowBlur=44;
+   x.fillStyle="#fff";x.beginPath();x.roundRect(56,760,968,420,44);x.fill();x.restore();
+   foto(56,760,968,420,44);}
+  else{x.fillStyle=g;x.beginPath();x.roundRect(56,760,968,420,44);x.fill();}
+  waPill(56,1226);nodo("#0b4f7c");
+ }else{ /* OSCURO PREMIUM: fondo noche, neones, vidrio */
+  let g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,"#06182b");g.addColorStop(1,"#0b2f52");
+  x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  blob(140,180,480,"rgba(20,121,201,.55)");blob(980,560,520,"rgba(233,30,99,.32)");blob(520,1320,560,"rgba(57,194,215,.35)");
+  logo(48,48,300,150);
+  pill(48,300,comercio.toUpperCase(),"rgba(255,255,255,.14)","#bfe6ff",34);
+  let gt=x.createLinearGradient(48,0,900,0);gt.addColorStop(0,"#ffffff");gt.addColorStop(1,"#7fd1f7");
+  x.fillStyle=gt;x.font="900 92px Arial";let y=texto(tituloSinPct||titulo,48,486,760,96);
+  x.fillStyle="rgba(255,255,255,.82)";x.font="42px Arial";if(desc)texto(desc,48,y+8,700,52);
+  badgePct(884,470,164);
+  if(img){x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=50;
+   x.fillStyle="#fff";x.beginPath();x.roundRect(48,800,984,380,40);x.fill();x.restore();
+   foto(48,800,984,380,40);
+   x.strokeStyle="rgba(127,209,247,.7)";x.lineWidth=3;x.beginPath();x.roundRect(48,800,984,380,40);x.stroke();}
+  waPill(48,1226);nodo("rgba(255,255,255,.9)");
+ }
+ return c;}
+const CLARO_FLYER="#e8f4fc";
+function pareceLogo(img){try{let c=document.createElement("canvas");c.width=c.height=40;let x=c.getContext("2d");
+x.drawImage(img,0,0,40,40);let d=x.getImageData(0,0,40,40).data,blancos=0;
+for(let i=0;i<d.length;i+=16)if(d[i]>235&&d[i+1]>235&&d[i+2]>235)blancos++;
+return blancos/(d.length/16)>.55;}catch(e){return false;}}
+function intercambiarFotoLogo(silencioso){let f=window.pubImgData;window.pubImgData=window.pubLogoData||null;
+window.pubLogoData=f;window.pubLogoImg=null;
+if($("pubVista")){$("pubVista").src=window.pubImgData||"";$("pubVista").style.display=window.pubImgData?"block":"none";}
+if(!silencioso)generarDisenos("Listo: tu logo quedó como logo. Generando diseños…");}
 function generarDisenos(aviso){let cont=$("pubDiseno");
  cont.innerHTML='<p><b>'+(aviso||"Generando tus diseños…")+'</b></p><p>Armando 3 opciones con tu imagen y tu promo. Tu marca es la protagonista; NODO va chico abajo a la derecha.</p>';
  let img=new Image();let hacer=()=>{if(window.pubLogoData&&!window.pubLogoImg){let lg=new Image();lg.onload=()=>{window.pubLogoImg=lg;hacer();};lg.onerror=()=>hacer();lg.src=window.pubLogoData;return;}setTimeout(()=>{
-  let nombres=["Opción 1 · Clásica","Opción 2 · Foto de fondo","Opción 3 · Título grande"];
-  cont.innerHTML="<p><b>Elegí el diseño que más te guste:</b></p>"+nombres.map((nom,i)=>{
+  let nombres=["Opción 1 · Impacto","Opción 2 · Editorial","Opción 3 · Premium oscuro"];
+  cont.innerHTML=(window.pubImgData&&pareceLogo(img)?"<p style=\"background:#fff3cd;border:1px solid #e8a13a;border-radius:12px;padding:12px\"><b>Parece que subiste tu logo como foto principal.</b> A cualquiera le pasa. <button onclick=\"intercambiarFotoLogo()\">Usarlo como logo</button></p>":"")+"<p><b>Elegí el diseño que más te guste:</b></p>"+nombres.map((nom,i)=>{
    let cv=dibujarDiseno(i,window.pubImgData?img:null);
    return '<div style="margin:14px 0"><p><b>'+nom+'</b></p><img src="'+cv.toDataURL("image/png")+'" style="width:100%;border-radius:14px;border:2px solid '+(i===pubDisenoElegido?"#0b5fa5":"#d7e6f2")+'">'
    +'<p><button onclick="elegirDiseno('+i+')">'+(i===pubDisenoElegido?"✓ Este es el elegido":"Elegir este diseño")+'</button> '
-   +'<button onclick="descargarDiseno('+i+')">Descargar</button></p></div>';}).join("");
+   +'<button onclick="descargarDiseno('+i+')">Descargar</button> '
+   +'<button onclick="irACorreccion('+i+')">Pedir corrección</button></p></div>';}).join("");
   msg("pubMsg","Diseños listos. Elegí uno y aprobá, o pedí una corrección. Sin tu aprobación, no se publica.");},800);};
  if(window.pubImgData){img.onload=hacer;img.src=window.pubImgData;}else hacer();}
+function irACorreccion(i){pubDisenoElegido=i;let el=$("pubCorreccion");if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.focus();}msg("pubMsg","Escribí qué querés cambiar de la opción "+(i+1)+" y tocá Corregir diseño.");}
 function elegirDiseno(i){pubDisenoElegido=i;generarDisenos("Cambiando al diseño elegido…");}
 function descargarDiseno(i){let img=new Image();let bajar=()=>{let cv=dibujarDiseno(i,window.pubImgData?img:null);
  let a=document.createElement("a");a.download="nodo-diseno-"+(i+1)+".png";a.href=cv.toDataURL("image/png");a.click();};
@@ -618,10 +686,22 @@ function finalizarPub(id){let x=pubListaCache.find(v=>v.id===id);if(!x)return;pu
  $("pubPaso2").scrollIntoView({behavior:"smooth"});}
 async function corregirPub(){try{if(!pubActual)throw new Error("Primero aceptá el presupuesto.");
  let c=$("pubCorreccion").value.trim();if(!c)throw new Error("Escribí qué querés cambiar.");
- msg("pubMsg","Editando tu diseño: "+c+" …");let bajo=c.toLowerCase();
- if(/fondo|foto grande|imagen de fondo/.test(bajo))pubDisenoElegido=1;
- else if(/titulo|título|grande|precio/.test(bajo))pubDisenoElegido=2;
- else if(/clasico|clásico|blanco|simple/.test(bajo))pubDisenoElegido=0;
+ msg("pubMsg","Entendiendo tu pedido y rediseñando…");let bajo=c.toLowerCase();
+ try{let ia=await post("/api/publicidad/interpretar",{correccion:c,comercio:$("pubComercio").value,
+  titulo:$("pubTitulo").value,descripcion:$("pubDesc").value});
+  pubDisenoElegido=ia.estilo;pubVariante=ia.paleta;
+  if(ia.titulo)$("pubTitulo").value=ia.titulo;
+  if(ia.descripcion)$("pubDesc").value=ia.descripcion;
+  await post("/api/publicidad/"+pubActual.id+"/corregir",{correccion:c});
+  generarDisenos(ia.respuesta||"Listo, aplicamos tu corrección.");return;}catch(e){}
+ if(/otro|diferente|distinto|cambia|no me gusta/.test(bajo)){pubVariante++;pubDisenoElegido=(pubDisenoElegido+1)%3;}
+ if(/fondo|foto grande|imagen de fondo|impacto/.test(bajo))pubDisenoElegido=0;
+ else if(/blanco|claro|simple|limpio|editorial/.test(bajo))pubDisenoElegido=1;
+ else if(/oscuro|negro|noche|premium/.test(bajo))pubDisenoElegido=2;
+ if(/azul|celeste/.test(bajo))pubVariante=1;else if(/verde/.test(bajo))pubVariante=2;
+ else if(/violeta|lila|morado/.test(bajo))pubVariante=3;else if(/rojo/.test(bajo))pubVariante=4;
+ else if(/naranja|rosa/.test(bajo))pubVariante=0;
+ if(/logo/.test(bajo)&&/foto|grande|principal/.test(bajo))intercambiarFotoLogo(true);
  await post("/api/publicidad/"+pubActual.id+"/corregir",{correccion:c});
  generarDisenos("Aplicando tu corrección: "+c);
  }catch(e){msg("pubMsg",e.message,1);}}
@@ -678,7 +758,7 @@ async function pagarMP(){try{let d=await post("/api/mercadopago/crear-preferenci
  let url=d.link_pago||d.init_point||d.url;if(url)location.href=url;else msg("cobroMsg","Preferencia creada. Completá el pago en Mercado Pago.");
  }catch(e){msg("cobroMsg",e.message,1);}}
 function ventas(){return JSON.parse(localStorage.getItem("nodo_ventas")||"[]");}
-async function anotarVenta(){if(!$("ventaMonto").value)return;let venta={fecha:new Date().toLocaleDateString("es-AR"),concepto:$("ventaConcepto").value||"Venta",monto:Number($("ventaMonto").value),medio:$("ventaMedio").value,estado:$("ventaEstado").value};
+async function anotarVenta(){if(!$("ventaMonto").value)return;let venta={fecha:new Date().toLocaleDateString("es-AR"),concepto:$("ventaConcepto").value+($("ventaDetalle").value.trim()?" · "+$("ventaDetalle").value.trim():""),monto:Number($("ventaMonto").value),medio:$("ventaMedio").value,estado:$("ventaEstado").value};
 if(sesion){try{await post("/api/caja",{usuario_id:sesion.id,...venta});await cargarCaja();return;}catch(e){}}
 let v=ventas();v.push(venta);localStorage.setItem("nodo_ventas",JSON.stringify(v));resumenCaja();pagosMes();}
 async function cargarCaja(){if(!sesion){resumenCaja();pagosMes();return;}try{let d=await api("/api/caja?usuario_id="+encodeURIComponent(sesion.id));let r=d.ventas||d||[];if(r.length)localStorage.setItem("nodo_ventas",JSON.stringify(r.map(x=>({fecha:x.fecha||new Date(x.created_at).toLocaleDateString("es-AR"),concepto:x.concepto,monto:Number(x.monto),medio:x.medio,estado:x.estado}))));}catch(e){}resumenCaja();pagosMes();}
