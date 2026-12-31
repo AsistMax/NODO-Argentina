@@ -557,12 +557,13 @@ function verImagenPub(){let a=$("pubArchivo").files[0];if(!a)return;
  let r=new FileReader();r.onload=e=>{window.pubImgData=e.target.result;
   $("pubVista").src=e.target.result;$("pubVista").style.display="block";$("btnQuitarImg").style.display="inline-block";};r.readAsDataURL(a);}
 function verLogoPub(){let a=$("pubLogo").files[0];if(!a)return;let r=new FileReader();r.onload=e=>{window.pubLogoData=e.target.result;window.pubLogoImg=null;$("pubLogoVista").src=e.target.result;$("pubLogoVista").style.display="block";$("btnQuitarLogo").style.display="inline-block";};r.readAsDataURL(a);} function quitarLogoPub(){$("pubLogo").value="";window.pubLogoData=null;window.pubLogoImg=null;$("pubLogoVista").removeAttribute("src");$("pubLogoVista").style.display="none";$("btnQuitarLogo").style.display="none";} function quitarImagenPub(){$("pubArchivo").value="";window.pubImgData=null;$("pubVista").removeAttribute("src");$("pubVista").style.display="none";$("btnQuitarImg").style.display="none";}
-async function presupuestoEnVivo(){let dias=Number($("pubDias").value),per=Number($("pubPersonas").value);
+async function presupuestoEnVivo(){if(comercioIncluido()){$("pubPrecio").innerHTML="<b>Incluido en tu Plan Comercio $19.900.</b> Creás tu diseño y publicás en las redes de NODO sin pagar los $5.000.";return;}let dias=Number($("pubDias").value),per=Number($("pubPersonas").value);
  let local=Math.round(4100*dias*(per/1000)*1.25/500)*500;
  $("pubPrecio").innerHTML="Presupuesto final: <b>"+pesos(local)+"</b> por "+dias+" día(s), alcance "+per.toLocaleString("es-AR")+" personas. Sale en Google, Meta y WhatsApp.";
  try{let d=await api("/api/publicidad/precio?dias="+dias+"&personas="+per);
   $("pubPrecio").innerHTML="Presupuesto final: <b>"+pesos(d.precio_final)+"</b> por "+dias+" día(s), alcance "+per.toLocaleString("es-AR")+" personas. Sale en "+(d.donde_sale||[]).join(", ")+".";}catch(e){}}
 async function presupuestoPub(){try{if(!$("pubComercio").value||!$("pubTitulo").value)throw new Error("Completá comercio y producto para calcular el presupuesto.");
+ if(comercioIncluido()){$("pubPrecio").innerHTML='<div class="msg"><b>Incluido en tu Plan Comercio $19.900.</b> No pagás los $5.000.</div><button onclick="crearPub()">Generar diseño y publicar</button>';return;}
  let d=await api("/api/publicidad/precio?dias="+$("pubDias").value+"&personas="+$("pubPersonas").value);
  let precio=d.precio_final||d.precio||d.total;
  $("pubPrecio").innerHTML='<div class="msg">Precio final: '+pesos(precio)+' por '+$("pubDias").value+' día(s), alcance '+$("pubPersonas").value+' personas.</div><button onclick="crearPub()">Aceptar presupuesto y generar diseño</button>';
@@ -732,8 +733,9 @@ function elegirDisenoIA(i){pubDisenoElegido=i;generarDisenosIA("").catch(()=>gen
 function descargarDisenoIA(i){let a=document.createElement("a");
  a.download="nodo-diseno-"+(i+1)+".png";a.href=window.pubIaFinales[i];a.click();}
 function pagoActivo(){if(!sesion)return false;if(sesion.id==="administrador")return true;if(sesion.estado_pago!=="pagado")return false;if(sesion.fecha_vencimiento&&sesion.fecha_vencimiento<new Date().toISOString().slice(0,10))return false;return true;}
+function comercioIncluido(){return !!(sesion&&sesion.rol==="comercio"&&pagoActivo());}
 function generarDisenos(aviso){
- if(!pagoActivo()){$("pubDiseno").innerHTML="<p><b>Para crear tu diseño primero activá tu suscripción o tu publicidad.</b></p><p><button onclick=\"ver('cobros')\">Actualizar suscripción</button></p>";msg("pubMsg","Sin pago acreditado no se generan diseños.",1);return;}let cont=$("pubDiseno");
+ if(!pagoActivo()||!(sesion&&(sesion.rol==="comercio"||sesion.rol==="profesional"||sesion.id==="administrador"))){$("pubDiseno").innerHTML="<p><b>Para crear tu diseño primero activá tu suscripción o tu publicidad.</b></p><p><button onclick=\"ver('cobros')\">Actualizar suscripción</button></p>";msg("pubMsg","Sin pago acreditado no se generan diseños.",1);return;}let cont=$("pubDiseno");
  cont.innerHTML='<p><b>'+(aviso||"Generando tus diseños…")+'</b></p><p>Creando tu diseño único. Puede tardar unos segundos.</p>';
  generarDisenosIA(window.pubPedidoIA||"").catch(()=>generarDisenosPropios(aviso));}
 function generarDisenosPropios(aviso){let cont=$("pubDiseno");
@@ -802,7 +804,7 @@ async function listaPub(){try{
     +'<button onclick="aprobarPubId(\''+x.id+'\')">Me gusta, aprobar</button> '
     +'<button onclick="corregirPubId(\''+x.id+'\')">Pedir corrección</button>';
   return '<div class="card"><div style="display:flex;gap:14px;align-items:flex-start">'+mini
-   +'<div><p style="margin:0"><b>'+x.titulo+'</b></p><p style="margin:4px 0">'+(estados[x.estado]||"En revisión")+' · '+pesos(x.precio_final)+'</p>'
+   +'<div><p style="margin:0"><b>'+x.titulo+'</b></p><p style="margin:4px 0">'+(estados[x.estado]||"En revisión")+' · '+(Number(x.precio_final)?pesos(x.precio_final):'Incluido en tu plan')+'</p>'
    +'<p class="caption" style="margin:0">'+(x.descripcion||"")+'</p></div></div><p>'+botones+' <button onclick="eliminarPub(\''+x.id+'\')" style="background:#c0392b">Eliminar</button></p></div>';
  }).join(""):"<p>Todavía no hay publicidades. Cargá la primera arriba: subís tu imagen, ves el presupuesto y decidís.</p>";
  }catch(e){$("pubLista").innerHTML="<p>Todavía no hay publicidades cargadas.</p>";}}

@@ -211,10 +211,10 @@ async def diseno_ia(datos:dict):
     clave=str(datos.get("clave","invitado"))[:120] or "invitado"
     if clave!="administrador":
         try:
-            filas=await listar("usuarios",f"?select=estado_pago,fecha_vencimiento&id=eq.{clave}&limit=1")
+            filas=await listar("usuarios",f"?select=rol,estado_pago,fecha_vencimiento&id=eq.{clave}&limit=1")
             u=filas[0] if filas else {}
             vence=str(u.get("fecha_vencimiento") or "")
-            if u.get("estado_pago")!="pagado" or (vence and vence<date.today().isoformat()):
+            if u.get("rol") not in ("comercio","profesional") or u.get("estado_pago")!="pagado" or (vence and vence<date.today().isoformat()):
                 return {"sin_pago":True}
         except Exception:
             return {"sin_pago":True}
@@ -305,6 +305,14 @@ async def crear_publicidad(usuario_id:str=Form(...),titulo:str=Form(...),descrip
     whatsapp_comercio:str=Form(...),dias:int=Form(1),personas:int=Form(1000),codigo_referido:str=Form(""),miniatura:str=Form(""),
     archivo:Optional[UploadFile]=File(None),logo:Optional[UploadFile]=File(None)):
     p=precio_publicidad(dias,personas); nombre_archivo=""
+    try:
+        filas=await listar("usuarios",f"?select=rol,estado_pago,fecha_vencimiento&id=eq.{usuario_id}&limit=1")
+        u=filas[0] if filas else {}
+        vence=str(u.get("fecha_vencimiento") or "")
+        if u.get("rol")=="comercio" and u.get("estado_pago")=="pagado" and not (vence and vence<date.today().isoformat()):
+            p={"precio_final":0,"costo_interno":0,"comision_referido":0,"ganancia_nodo":0}
+    except Exception:
+        pass
     if archivo and archivo.filename:
         datos=await archivo.read()
         if len(datos)>8*1024*1024: raise HTTPException(400,"La imagen es muy pesada, maximo 8 MB")
